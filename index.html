@@ -1133,13 +1133,40 @@ function bindChat(){
   document.getElementById("chatLog").onclick=e=>{const u=e.target.closest(".undo");if(u){undoNovaUpdate(Number(u.dataset.i));return}const b=e.target.closest(".say");if(b)speakText(novaChat[Number(b.dataset.i)]?.content||"")};
   document.getElementById("chatClear").onclick=()=>{if(!novaChat.length||confirm("Suhbat tarixini o‘chiraymi?")){novaChat=[];saveChat();renderChat()}};
   const mic=document.getElementById("chatMic"),SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){mic.hidden=true}else{let sr=null;mic.onclick=()=>{
-    if(sr){sr.stop();return}
-    sr=new SR();sr.lang="uz-UZ";sr.interimResults=true;const base=input.value.trim();
-    sr.onresult=ev=>{input.value=(base?base+" ":"")+[...ev.results].map(x=>x[0].transcript).join("")};
-    sr.onerror=ev=>{document.getElementById("chatNote").textContent=ev.error==="not-allowed"?"Mikrofonga ruxsat berilmagan.":"Ovozni tanib bo‘lmadi. Qayta urinib ko‘ring."};
-    sr.onend=()=>{sr=null;mic.classList.remove("rec")};
-    mic.classList.add("rec");sr.start()}}
+  if(!SR){mic.hidden=true}else{
+    // O'zbekcha ovoz ko'p qurilmalarda (iPhone Safari) yo'q: o'zbekcha -> ruscha -> inglizcha.
+    const LANGS=["uz-UZ","ru-RU","en-US"],LANG_NAMES={"uz-UZ":"o‘zbekcha","ru-RU":"ruscha","en-US":"inglizcha"},MIC_KEY="fj_nova_mic_lang";
+    const note=t=>{document.getElementById("chatNote").textContent=t};
+    let lang=LANGS.includes(localStorage.getItem(MIC_KEY))?localStorage.getItem(MIC_KEY):LANGS[0];
+    let sr=null;
+    const setLang=l=>{lang=l;localStorage.setItem(MIC_KEY,l);mic.title=`Ovoz bilan yozish (${LANG_NAMES[l]})`};
+    const nextLang=()=>{const i=LANGS.indexOf(lang);return i<LANGS.length-1?LANGS[i+1]:null};
+    setLang(lang);
+    const listen=()=>{
+      const rec1=new SR();sr=rec1;rec1.lang=lang;rec1.interimResults=true;rec1.continuous=false;
+      const base=input.value.trim();let heard=false,failed=false;
+      rec1.onresult=ev=>{heard=true;input.value=(base?base+" ":"")+[...ev.results].map(x=>x[0].transcript).join("")};
+      rec1.onerror=ev=>{
+        failed=true;const err=ev.error,nl=nextLang();
+        if(err==="not-allowed")note("Mikrofonga ruxsat berilmagan. Brauzer sozlamalarida shu saytga mikrofon ruxsatini yoqing.");
+        else if(err==="service-not-allowed")note("Ovozdan yozish o‘chiq. iPhone: Sozlamalar → Umumiy → Klaviatura → Diktovka (Dictation) ni yoqing.");
+        else if(err==="aborted")note("");
+        else if((err==="language-not-supported"||((err==="no-speech"||err==="network")&&localStorage.getItem(MIC_KEY+"_ok")!==lang))&&nl){
+          setLang(nl);
+          if(err==="language-not-supported"){note(`${LANG_NAMES[LANGS[LANGS.indexOf(nl)-1]]} qo‘llanmaydi, ${LANG_NAMES[nl]} tinglayapman…`);failed=false;rec1.onend=()=>{sr=null;listen()};return}
+          note(`Ovoz tanilmadi. Endi ${LANG_NAMES[nl]} tinglayman: 🎤 ni qayta bosing.`);
+        }
+        else if(err==="no-speech")note("Ovoz eshitilmadi. 🎤 ni bosib, darhol gapiring.");
+        else note(`Ovozni tanib bo‘lmadi (${err}). Qo‘lda yozing yoki qayta urinib ko‘ring.`);
+      };
+      rec1.onend=()=>{sr=null;mic.classList.remove("rec");if(!failed&&!heard)note("Ovoz eshitilmadi. 🎤 ni bosib, darhol gapiring.");if(heard){localStorage.setItem(MIC_KEY+"_ok",lang);note(`Tanildi (${LANG_NAMES[lang]}). Tekshirib, “Yuborish” ni bosing.`)}};
+      mic.classList.add("rec");note(`Tinglayapman (${LANG_NAMES[lang]})… gapiring.`);
+      try{rec1.start()}catch(e){sr=null;mic.classList.remove("rec");note("Mikrofonni ishga tushirib bo‘lmadi. Qayta bosing.")}
+    };
+    mic.onclick=()=>{if(sr){sr.stop();return}listen()};
+    // Uzoq bosish: tilni qo'lda almashtirish.
+    mic.oncontextmenu=e=>{e.preventDefault();if(sr)return;setLang(nextLang()||LANGS[0]);note(`Ovoz tili: ${LANG_NAMES[lang]}.`)};
+  }
   renderChat();
 }
 
