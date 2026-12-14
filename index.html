@@ -68,10 +68,11 @@ th,td{padding:10px;border-bottom:1px solid #19354c;text-align:left;font-size:12p
 th{position:sticky;top:0;background:#10253a;color:var(--cyan);z-index:1}
 td input,td select{width:90px;background:#081522;color:white;border:1px solid #25435b;border-radius:7px;padding:6px}
 td .note{width:220px}.badge{display:inline-block;padding:5px 9px;border-radius:99px;background:rgba(40,215,255,.12);color:var(--cyan)}
-.schedule{grid-template-columns:repeat(7,1fr)}.day{min-height:130px}.day b{color:var(--cyan)}.day p{font-size:13px;color:#bad0df}
-.nutrition-cards{grid-template-columns:repeat(4,1fr)}.nutrition-card{border-top:3px solid var(--cyan)}
+.schedule{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.day{min-height:130px}.day.picked{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan) inset}.day .plan-chip{font-size:13px;padding:7px 10px;margin-top:6px}
+.type-pick{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}.type-pick .chip.on{background:var(--cyan);border-color:var(--cyan);color:#04121e;font-weight:700}.day b{color:var(--cyan)}.day p{font-size:13px;color:#bad0df}
+.nutrition-cards{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.nutrition-card{border-top:3px solid var(--cyan)}
 .nutrition-card:nth-child(2){border-top-color:var(--green)}.nutrition-card:nth-child(3){border-top-color:var(--purple)}
-.nutrition-card:nth-child(4){border-top-color:var(--orange)}
+.nutrition-card:nth-child(4){border-top-color:#2994ff}.nutrition-card:nth-child(5){border-top-color:var(--orange)}
 .habits{grid-template-columns:repeat(2,1fr)}.habit-item{display:flex;align-items:center;justify-content:space-between;padding:12px;
 border-bottom:1px solid #19354c}.habit-item input{width:20px;height:20px}
 .chart-grid{grid-template-columns:1fr 1fr}.muted{color:var(--muted)}.note-box{padding:12px;border-left:3px solid var(--orange);
@@ -274,6 +275,7 @@ background:rgba(255,179,77,.08);border-radius:8px}
       <div class="grid chart-grid" style="margin-bottom:14px">
         <div class="card">
           <h3 id="missionTitle">Bugungi missiya</h3>
+          <div id="missionType"></div>
           <div class="mbar"><i id="missionBar"></i></div>
           <ul class="mission" id="missionList"></ul>
           <p class="small-note" id="missionNote"></p>
@@ -339,10 +341,6 @@ background:rgba(255,179,77,.08);border-radius:8px}
 
     <section id="training" class="section">
       <div class="grid schedule" id="scheduleCards"></div>
-      <div class="grid chart-grid" style="margin-top:14px">
-        <div class="card"><h3>Shanba — Oyoq kuni</h3><div id="legWorkout"></div></div>
-        <div class="card"><h3>Yakshanba — Upper body</h3><div id="upperWorkout"></div></div>
-      </div>
     </section>
 
 
@@ -679,17 +677,24 @@ async function compressPhoto(file){
 }
 
 const DAY_NAMES=["Yakshanba","Dushanba","Seshanba","Chorshanba","Payshanba","Juma","Shanba"];
-const schedule={
-  0:{type:"Upper / Suzish",plan:"Upper body yoki suzish",kcal:2400,protein:170,carbs:270,fat:70},
-  1:{type:"Suzish / tiklanish",plan:"Yengil suzish yoki faol tiklanish",kcal:2350,protein:170,carbs:255,fat:70},
-  2:{type:"Boks",plan:"Boks mashg‘uloti",kcal:2450,protein:170,carbs:285,fat:70},
-  3:{type:"Dam / ofis",plan:"Dam olish, stretching yoki yurish",kcal:2200,protein:170,carbs:210,fat:75},
-  4:{type:"Boks",plan:"Boks mashg‘uloti",kcal:2450,protein:170,carbs:285,fat:70},
-  5:{type:"Dam / ofis",plan:"Dam olish, stretching yoki yurish",kcal:2200,protein:170,carbs:210,fat:75},
-  6:{type:"Gym oyoq",plan:"Gym — oyoq kuni",kcal:2500,protein:170,carbs:300,fat:70}
-};
 const leg=["Qizish — 5–8 daqiqa","Squat yoki Leg Press — 4×8–12","Romanian Deadlift — 3×8–10","Walking Lunges — 3×10 har oyoq","Leg Curl — 3×10–15","Leg Extension — 3×10–15","Calf Raise — 4×12–20","Plank — 3×45–60 sek"];
 const upper=["Qizish — 5–8 daqiqa","Bench/Dumbbell Press — 4×8–12","Lat Pulldown — 4×8–12","Seated Cable Row — 3×10–12","Shoulder Press — 3×8–10","Lateral Raise — 3×12–15","Face Pull — 3×12–15","Biceps Curl — 3×10–12","Triceps Pushdown — 3×10–12"];
+/* v6.1: kun turi hafta kuniga bog'liq emas — har kuni o'zingiz tanlaysiz (records[date].dayType) */
+const DAY_TYPES={
+  boks:{key:"boks",icon:"🥊",type:"Boks",plan:"Boks mashg‘uloti",kcal:2450,protein:170,carbs:285,fat:70,
+    items:["Qizish va skakalka — 10 daq","Boks mashg‘uloti: texnika, kardio, koordinatsiya","Cho‘zilish — 5–10 daq"]},
+  leg:{key:"leg",icon:"🦵",type:"Gym oyoq",plan:"Gym — oyoq kuni",kcal:2500,protein:170,carbs:300,fat:70,items:leg},
+  upper:{key:"upper",icon:"💪",type:"Gym upper",plan:"Gym — upper body",kcal:2400,protein:170,carbs:270,fat:70,items:upper},
+  swim:{key:"swim",icon:"🏊",type:"Suzish",plan:"Suzish mashg‘uloti",kcal:2400,protein:170,carbs:270,fat:70,
+    items:["Quruqlikda qizish — 5–10 daq","Yengil suzish — 200–300 m","Asosiy suzish — 30–40 daq (interval yoki bir tekis)","Sekin suzish / tiklanish — 5 daq","Cho‘zilish — 5–10 daq"]},
+  rest:{key:"rest",icon:"🧘",type:"Dam / ofis",plan:"Dam olish, stretching yoki yurish",kcal:2200,protein:170,carbs:210,fat:75,
+    items:["20–40 daq yurish","Stretching / mobilitet — 10–15 daq"]}
+};
+const DAY_TYPE_ORDER=["boks","leg","upper","swim","rest"];
+const UNSET_PLAN={key:"",icon:"❔",type:"Tanlanmagan",plan:"Bugun nima qilasiz? Yuqoridan mashg‘ulot turini tanlang.",kcal:2200,protein:170,carbs:210,fat:75,
+  items:[]};
+/* Eski yozuvlar (tanlov tugmasidan oldingi kunlar) uchun avvalgi haftalik jadval */
+const LEGACY_WEEK={0:"upper",1:"rest",2:"boks",3:"rest",4:"boks",5:"rest",6:"leg"};
 const habits=["3 litr suv","7 soat uyqu","5 g kreatin","8 000 qadam","Meva yoki sabzavot","Shirin ichimliksiz kun","Fast-foodsiz kun","Sport yoki faol tiklanish","Kitob o‘qish","Telefon vaqtini cheklash"];
 const defaultSettings={goalWeight:80,waterGoal:3,sleepGoal:7,stepsGoal:8000,sportWeight:40,foodWeight:35,sleepWeight:15,waterWeight:10,heightCm:182,isMale:1,age:0};
 
@@ -727,13 +732,37 @@ function save(options={}){
   }catch(error){setSyncStatus("Lokal saqlash xatosi","error");console.error(error);return false}
 }
 function clamp(n,a=0,b=100){n=Number(n)||0;return Math.min(b,Math.max(a,n))}
-function dayPlan(dateStr){return schedule[new Date(dateStr+"T12:00:00").getDay()]}
+const LEGACY_BEFORE="2026-12-14";
+function dayPlan(dateStr){
+  const k=records[dateStr]?.dayType;
+  if(k&&DAY_TYPES[k])return DAY_TYPES[k];
+  if(dateStr<LEGACY_BEFORE)return DAY_TYPES[LEGACY_WEEK[new Date(dateStr+"T12:00:00").getDay()]];
+  return UNSET_PLAN;
+}
+function setDayType(date,key){
+  const r=rec(date),old=r.dayType||"";key=DAY_TYPES[key]?key:"";
+  if(old===key)return false;
+  if(key)r.dayType=key;else delete r.dayType;
+  /* mashqlar ro'yxati o'zgardi — eski belgilarni tozalaymiz */
+  if(Array.isArray(r.missionDone)&&r.missionDone.length){r.missionDone=[];r.sport="0"}
+  return true;
+}
+function dayTypePicker(date){
+  const cur=records[date]?.dayType||"";
+  return `<div class="type-pick" data-date="${date}">`+DAY_TYPE_ORDER.map(k=>{const t=DAY_TYPES[k];return `<button type="button" class="chip${cur===k?" on":""}" data-type="${k}" aria-pressed="${cur===k}">${t.icon} ${t.type}</button>`}).join("")+`</div>`;
+}
+function bindTypePickers(root=document){
+  root.querySelectorAll(".type-pick").forEach(box=>box.onclick=e=>{const b=e.target.closest("button[data-type]");if(!b)return;
+    const date=box.dataset.date,cur=records[date]?.dayType||"";setDayType(date,cur===b.dataset.type?"":b.dataset.type);
+    if(document.getElementById("todayDate").value===date)document.getElementById("sportPct").value=records[date].sport??0;
+    afterQuickEdit()});
+}
 function scoreFor(r){
   const waterPct=clamp((Number(r.water)||0)/settings.waterGoal*100);
   const sleepPct=clamp((Number(r.sleep)||0)/settings.sleepGoal*100);
   const p=dayPlan(r.date), activePct=clamp((Number(r.steps)||0)/settings.stepsGoal*100);
   /* v6: v5 da tur nomlari mos kelmagani uchun dam kunlari ham sport % bilan baholanardi */
-  if(/Dam|tiklanish/i.test(p.type)) return Math.round(clamp(r.food)*0.45+sleepPct*0.30+waterPct*0.15+activePct*0.10);
+  if(/Dam|tiklanish/i.test(p.type)||(!p.key&&!(Number(r.sport)>0))) return Math.round(clamp(r.food)*0.45+sleepPct*0.30+waterPct*0.15+activePct*0.10);
   const sw=Number(settings.sportWeight),fw=Number(settings.foodWeight),slw=Number(settings.sleepWeight),ww=Number(settings.waterWeight),total=sw+fw+slw+ww||100;
   return Math.round((clamp(r.sport)*sw+clamp(r.food)*fw+sleepPct*slw+waterPct*ww)/total);
 }
@@ -759,7 +788,8 @@ function renderDashboard(){
   let streak=0;for(let i=entered.length-1;i>=0;i--){if(scoreFor(entered[i])>=70)streak++;else break}
   document.getElementById("streak").textContent=streak+" kun";
   const today=iso(getStart()), plan=dayPlan(today), tr=records[today]||{};
-  document.getElementById("todayPlan").innerHTML=`<div class="plan-chip"><b>${DAY_NAMES[new Date(today+"T12:00:00").getDay()]} — ${plan.type}</b><p>${plan.plan}</p></div>`;
+  document.getElementById("todayPlan").innerHTML=`<p class="small-note" style="margin:0 0 6px">Bugun nima qilasiz?</p>${dayTypePicker(today)}<div class="plan-chip"><b>${DAY_NAMES[new Date(today+"T12:00:00").getDay()]} — ${plan.icon} ${plan.type}</b><p>${plan.plan}</p></div>`;
+  bindTypePickers(document.getElementById("todayPlan"));
   document.getElementById("todayMacros").innerHTML=[["kkal",plan.kcal],["Oqsil",plan.protein+" g"],["Uglevod",plan.carbs+" g"],["Yog‘",plan.fat+" g"]].map(x=>`<div class="macro"><b>${x[1]}</b><small>${x[0]}</small></div>`).join("");
   const tips=[]; if(Number(tr.sleep)>0&&Number(tr.sleep)<6)tips.push("Uyqu 6 soatdan kam — intensivlikni pasaytiring."); if(Number(tr.water)>0&&Number(tr.water)<2)tips.push("Suv 2 litrdan kam — suv iste’molini oshiring."); if(Number(tr.actualProtein)>0&&Number(tr.actualProtein)<136)tips.push("Oqsil 80% dan past — oqsil manbai qo‘shing."); document.getElementById("aiAdvice").textContent=tips.length?tips.join(" "):"Bugungi ma’lumotlarni kiriting — tizim avtomatik tavsiya beradi.";
   const scores=vals.map(scoreFor), overall=scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length):0;
@@ -799,7 +829,7 @@ function renderTracking(){
   const tbody=document.querySelector("#trackingTable tbody");tbody.innerHTML="";
   Object.values(records).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,30).forEach((r,i)=>{
     const p=dayPlan(r.date),s=scoreFor(r),tr=document.createElement("tr");
-    tr.innerHTML=`<td>${i+1}</td><td>${r.date}</td><td>${DAY_NAMES[new Date(r.date+"T12:00:00").getDay()]}</td><td><span class="badge">${r.skip?"⏸ O‘tkazildi · ":""}${p.type}</span></td>
+    tr.innerHTML=`<td>${i+1}</td><td>${r.date}</td><td>${DAY_NAMES[new Date(r.date+"T12:00:00").getDay()]}</td><td>${r.skip?`<span class="badge">⏸ O‘tkazildi</span> `:""}<select data-k="dayType"><option value="">${r.dayType?"— tanlanmagan":p.key&&r.date<LEGACY_BEFORE?p.type+" (eski)":"— tanlang"}</option>${DAY_TYPE_ORDER.map(k=>`<option value="${k}" ${r.dayType===k?"selected":""}>${DAY_TYPES[k].icon} ${DAY_TYPES[k].type}</option>`).join("")}</select></td>
     <td><input data-k="sport" type="number" min="0" max="100" value="${r.sport}"></td>
     <td><input data-k="food" type="number" min="0" max="100" value="${r.food}"></td>
     <td><input data-k="water" type="number" step=".1" value="${r.water}"></td>
@@ -809,19 +839,20 @@ function renderTracking(){
     <td><select data-k="creatine"><option value="true" ${r.creatine?"selected":""}>Ha</option><option value="false" ${!r.creatine?"selected":""}>Yo‘q</option></select></td>
     <td class="score">${s}%</td><td class="rating ${classFor(s)}">${labelFor(s)}</td>
     <td><input class="note" data-k="extraNote" value="${(r.extraNote||"").replaceAll('"',"&quot;")}"></td>`;
-    tr.querySelectorAll("input,select").forEach(inp=>inp.onchange=()=>{let v=inp.value;if(inp.dataset.k==="creatine")v=v==="true";records[r.date][inp.dataset.k]=v;save();let sc=scoreFor(records[r.date]);tr.querySelector(".score").textContent=sc+"%";let rt=tr.querySelector(".rating");rt.textContent=labelFor(sc);rt.className="rating "+classFor(sc);renderDashboard()});
+    tr.querySelectorAll("input,select").forEach(inp=>inp.onchange=()=>{let v=inp.value;if(inp.dataset.k==="dayType"){setDayType(r.date,v);afterQuickEdit();return}if(inp.dataset.k==="creatine")v=v==="true";records[r.date][inp.dataset.k]=v;save();let sc=scoreFor(records[r.date]);tr.querySelector(".score").textContent=sc+"%";let rt=tr.querySelector(".rating");rt.textContent=labelFor(sc);rt.className="rating "+classFor(sc);renderDashboard()});
     tbody.appendChild(tr);
   });
 }
 function renderNutrition(){
-  const unique=[schedule[2],schedule[6],schedule[0],schedule[3]];
-  document.getElementById("nutritionCards").innerHTML=unique.map(p=>`<div class="card nutrition-card"><h3>${p.type}</h3><strong style="font-size:28px">${p.kcal} kkal</strong>
+  const unique=DAY_TYPE_ORDER.map(k=>DAY_TYPES[k]);
+  document.getElementById("nutritionCards").innerHTML=unique.map(p=>`<div class="card nutrition-card"><h3>${p.icon} ${p.type}</h3><strong style="font-size:28px">${p.kcal} kkal</strong>
   <div class="macro-row" style="grid-template-columns:repeat(3,1fr);margin-top:12px"><div class="macro"><b>${p.protein}g</b><small>Oqsil</small></div><div class="macro"><b>${p.carbs}g</b><small>Uglevod</small></div><div class="macro"><b>${p.fat}g</b><small>Yog‘</small></div></div></div>`).join("");
 }
 function renderTraining(){
-  document.getElementById("scheduleCards").innerHTML=[1,2,3,4,5,6,0].map(d=>`<div class="card day"><b>${DAY_NAMES[d]}</b><h3>${schedule[d].type}</h3><p>${schedule[d].plan}</p></div>`).join("");
-  document.getElementById("legWorkout").innerHTML=leg.map(x=>`<div class="plan-chip">${x}</div>`).join("");
-  document.getElementById("upperWorkout").innerHTML=upper.map(x=>`<div class="plan-chip">${x}</div>`).join("");
+  const t=todayKey(),cur=records[t]?.dayType||"";
+  document.getElementById("scheduleCards").innerHTML=`<div class="card" style="grid-column:1/-1"><h3>Bugun nima qilasiz?</h3><p class="muted">Kunlar qat’iy emas: qaysi mashg‘ulotga ulgursangiz, shuni tanlang. Missiya, kaloriya va makrolar shunga moslashadi.</p>${dayTypePicker(t)}</div>`+
+    DAY_TYPE_ORDER.map(k=>{const p=DAY_TYPES[k];return `<div class="card day${cur===k?" picked":""}"><b>${p.icon} ${p.type}${cur===k?" · bugun":""}</b><p>${p.plan} · ${p.kcal} kkal</p>${p.items.map(x=>`<div class="plan-chip">${esc(x)}</div>`).join("")}</div>`}).join("");
+  bindTypePickers(document.getElementById("scheduleCards"));
 }
 function renderHabits(){
   const key=iso(getStart());habitData[key]??={};
@@ -879,12 +910,7 @@ function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 function todayKey(){return iso(getStart())}
 function rec(date){return records[date]??={date,sport:0,food:0,water:"",sleep:"",weight:"",steps:"",creatine:false,energy:"",mood:"",actualKcal:"",actualProtein:"",foodNote:"",trainingNote:"",extraNote:""}}
 function missionItems(dateStr){
-  const d=new Date(dateStr+"T12:00:00").getDay();
-  if(d===6)return leg;
-  if(d===0)return upper;
-  if(d===2||d===4)return ["Qizish va skakalka — 10 daq","Boks mashg‘uloti: texnika, kardio, koordinatsiya","Cho‘zilish — 5–10 daq"];
-  if(d===1)return ["Yengil suzish yoki 30–40 daq yurish","Cho‘zilish / mobilitet — 10 daq"];
-  return ["20–40 daq yurish","Stretching / mobilitet — 10–15 daq"];
+  return dayPlan(dateStr).items;
 }
 function missionDoneCount(r,items){return r.skip?0:(Array.isArray(r.missionDone)?r.missionDone:[]).filter(i=>Number.isInteger(i)&&i<items.length).length}
 function latestWeight(){
@@ -940,12 +966,15 @@ function novaBriefing(){
   const hi=hr<5?"Xayrli tun":hr<12?"Xayrli tong":hr<18?"Xayrli kun":"Xayrli kech";
   const water=Number(r.water)||0,wGoal=Number(settings.waterGoal)||3;
   let s=r.skip?`${hi}. Bugun mashqni o‘tkazib yuboryapsiz, hech gap yo‘q. Reja: ${p.type}. Oqsil ${p.protein} g o‘zgarmaydi, suv ${water.toFixed(1)} / ${wGoal} L.`
+    :!p.key?`${hi}. Bugungi mashg‘ulot turi hali tanlanmagan: Bugun bo‘limida Boks, Gym, Suzish yoki Dam ni tanlang. Oqsil ${p.protein} g, suv ${water.toFixed(1)} / ${wGoal} L.`
     :`${hi}. Bugun ${p.type.toLowerCase()} kuni: ${items.length} ta mashq bandi, ${done} tasi bajarildi. Reja ${p.kcal} kkal, oqsil ${p.protein} g. Suv: ${water.toFixed(1)} / ${wGoal} L.`;
-  if(!r.skip&&done===items.length)s+=" Missiya bajarildi. Ajoyib ish!";
+  if(!r.skip&&items.length&&done===items.length)s+=" Missiya bajarildi. Ajoyib ish!";
   const tips=[];
   if(r.skip)tips.push(["Mashq o‘tkazilgan kun: kaloriyani dam kuni darajasiga (taxminan 2200 kkal) yaqinlashtiring, oqsilni 170 g da ushlang. Imkon bo‘lsa 20–30 daqiqa yuring.","warn"]);
   else if(/Boks/.test(p.type))tips.push(["Boks kuni: uglevodni kamaytirmang, mashg‘ulotdan 1,5–2 soat oldin banan yoki guruch + oqsil yeng.",""]);
   else if(/oyoq/i.test(p.type))tips.push(["Oyoq kuni: energiya ko‘proq kerak. Texnika buzilsa, vazn oshirmang.",""]);
+  else if(/upper/i.test(p.type))tips.push(["Upper kuni: yelka bo‘g‘imini yaxshi qizdiring, oxirgi 1–2 takrorda texnikani saqlang.",""]);
+  else if(/Suzish/.test(p.type))tips.push(["Suzish kuni: suvda chanqoq sezilmaydi — mashg‘ulotdan keyin 0,5 L qo‘shimcha suv iching.",""]);
   else if(/Dam/.test(p.type))tips.push(["Dam kuni: kaloriya pastroq, lekin oqsil o‘zgarmaydi. Sabzavot va suvni ko‘paytiring.",""]);
   const sleepRows=Object.values(records).filter(x=>Number(x.sleep)>0&&x.date<=date).sort((a,b)=>a.date.localeCompare(b.date));
   const lastSleep=sleepRows.length?Number(sleepRows.at(-1).sleep):null;
@@ -982,19 +1011,20 @@ function renderNova(){
 function renderMission(){
   const list=document.getElementById("missionList");if(!list)return;
   const date=document.getElementById("todayDate").value||todayKey(),r=rec(date),items=missionItems(date),p=dayPlan(date),done=missionDoneCount(r,items),isToday=date===todayKey();
-  document.getElementById("missionTitle").textContent=`${isToday?"Bugungi missiya":date} — ${p.type}`;
+  document.getElementById("missionTitle").textContent=`${isToday?"Bugungi missiya":date} — ${p.icon} ${p.type}`;
+  const mt=document.getElementById("missionType");if(mt){mt.innerHTML=dayTypePicker(date);bindTypePickers(mt)}
   list.classList.toggle("off",!!r.skip);
   const set=new Set(Array.isArray(r.missionDone)?r.missionDone:[]);
   list.innerHTML=items.map((t,i)=>{const on=!r.skip&&set.has(i);return `<li class="${on?"done":""}"><button type="button" data-i="${i}" aria-pressed="${on}" aria-label="Bajarildi" ${r.skip?"disabled":""}>${on?"✓":""}</button><span>${esc(t)}</span></li>`}).join("");
   document.getElementById("missionBar").style.width=(items.length?done/items.length*100:0)+"%";
-  document.getElementById("missionNote").textContent=r.skip?"Mashq o‘tkazib yuborildi. Fikringiz o‘zgarsa, belgini olib tashlang.":`${done} / ${items.length} bajarildi · Sport bajarilishi: ${Number(r.sport)||0}%`;
+  document.getElementById("missionNote").textContent=!items.length?"Avval yuqoridan bugungi mashg‘ulot turini tanlang — mashqlar ro‘yxati shunga qarab chiqadi.":r.skip?"Mashq o‘tkazib yuborildi. Fikringiz o‘zgarsa, belgini olib tashlang.":`${done} / ${items.length} bajarildi · Sport bajarilishi: ${Number(r.sport)||0}%`;
   const goal=Math.max(1,Math.round((Number(settings.waterGoal)||3)/0.25)),n=Math.round((Number(r.water)||0)/0.25);
   document.getElementById("glasses").innerHTML=Array.from({length:Math.max(goal,n)},(_,i)=>`<button class="glass${i<n?" on":""}" type="button" data-i="${i}" aria-label="${i+1}-stakan"></button>`).join("");
   document.getElementById("glassNote").textContent=`${Number((n*0.25).toFixed(2))} L /${settings.waterGoal} L · 1 stakan = 250 ml`;
   document.getElementById("skipToday").checked=!!r.skip;
   const ban=document.getElementById("skipBan");ban.hidden=!r.skip;if(r.skip)ban.textContent="Mashq o‘tkazib yuborildi"+((r.extraNote||"").trim()?": "+r.extraNote.trim():".");
 }
-function afterQuickEdit(){save();renderMission();renderNova();renderDashboard();renderTracking()}
+function afterQuickEdit(){save();renderMission();renderNova();renderDashboard();renderTracking();renderTraining()}
 function novaSpeak(){
   const note=document.getElementById("novaVoiceNote");
   if(!("speechSynthesis" in window)){note.textContent="Bu brauzer ovozli o‘qishni qo‘llab-quvvatlamaydi.";return}
