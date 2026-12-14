@@ -100,7 +100,8 @@ background:rgba(255,179,77,.08);border-radius:8px}
 .auth-modal.hidden{display:none}.auth-card{width:min(460px,100%);background:linear-gradient(145deg,#10253a,#071625);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 25px 80px rgba(0,0,0,.55)}
 .auth-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px}.auth-head h3{margin:0;color:var(--cyan);font-size:22px}.auth-head p{margin:6px 0 0;color:var(--muted);font-size:13px}.icon-btn{border:1px solid var(--line);background:#0b1d2e;color:white;width:36px;height:36px;border-radius:10px;cursor:pointer}
 .auth-fields{display:grid;gap:11px}.auth-fields label{display:grid;gap:6px;color:#bcd2e2;font-size:13px}.auth-fields input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#071625;color:white;outline:none}.auth-fields input:focus{border-color:var(--cyan)}
-.auth-buttons{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}.auth-tools{display:grid;gap:9px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.pw-box{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.pw-box summary{cursor:pointer;color:#d7ebf7;font-weight:600;padding:4px 0}.pw-box .btn{margin-top:12px;width:100%}.auth-message{min-height:20px;margin-top:12px;color:var(--muted);font-size:13px;line-height:1.45}.auth-message.error{color:#ffafb5}.auth-message.success{color:#9cf0ca}
+.auth-buttons{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}.auth-tools{display:grid;gap:9px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.track-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 12px}#trackingTable tr.today-row td{background:rgba(40,215,255,.10)}#trackingTable tr.today-row td:nth-child(2){color:var(--cyan);font-weight:700}
+.pw-box{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.pw-box summary{cursor:pointer;color:#d7ebf7;font-weight:600;padding:4px 0}.pw-box .btn{margin-top:12px;width:100%}.auth-message{min-height:20px;margin-top:12px;color:var(--muted);font-size:13px;line-height:1.45}.auth-message.error{color:#ffafb5}.auth-message.success{color:#9cf0ca}
 .account-box{padding:12px;border:1px solid rgba(52,230,154,.35);border-radius:12px;background:rgba(52,230,154,.07)}.account-box b{display:block;color:var(--green);overflow-wrap:anywhere}.small-note{font-size:12px;color:var(--muted);line-height:1.45}
 .cloud-card{margin-top:14px}.cloud-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
 @media(max-width:720px){.sync-pill{width:100%;justify-content:center}.auth-buttons,.cloud-grid{grid-template-columns:1fr}.auth-card{padding:17px}.mode{display:none}.photo-grid{grid-template-columns:1fr 1fr}}
@@ -321,6 +322,7 @@ background:rgba(255,179,77,.08);border-radius:8px}
 
     <section id="tracking" class="section">
       <div class="card"><h3>30 kunlik tracking</h3><p class="muted">Foizlar va qiymatlarni jadvalning o‘zida kiriting. Umumiy baho avtomatik hisoblanadi.</p>
+        <div class="track-nav"><button class="btn" id="trackPrev" type="button">← Oldingi 30 kun</button><button class="btn primary" id="trackToday" type="button">Bugun</button><button class="btn" id="trackNext" type="button">Keyingi 30 kun →</button><span class="muted" id="trackRange"></span></div>
         <div class="table-wrap"><table id="trackingTable">
           <thead><tr>
             <th>#</th><th>Sana</th><th>Kun</th><th>Reja</th><th>Sport %</th><th>Ovqat %</th>
@@ -850,10 +852,16 @@ function drawDualChart(id,labels,a,b){
   x.fillStyle="#b077ff";x.fillText("Uyqu",w-120,18);x.fillStyle="#28d7ff";x.fillText("Suv",w-65,18);
 }
 
+let trackOffset=0;
 function renderTracking(){
   const tbody=document.querySelector("#trackingTable tbody");tbody.innerHTML="";
-  Object.values(records).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,30).forEach((r,i)=>{
-    const p=dayPlan(r.date),s=scoreFor(r),tr=document.createElement("tr");
+  /* v6.1: jadval bugungi sanadan hisoblanadi — 14 kun oldin ... 15 kun keyin; tugmalar bilan 30 kunlab suriladi */
+  const start=addDays(getStart(),-14+trackOffset*30),today=todayKey(),days=[];
+  for(let i=0;i<30;i++)days.push(iso(addDays(start,i)));
+  const rng=document.getElementById("trackRange");if(rng)rng.textContent=`${days[0]} — ${days[29]}`;
+  days.forEach((d,i)=>{
+    const r=records[d]||{date:d,sport:0,food:0,water:"",sleep:"",weight:"",steps:"",creatine:false,extraNote:""};/* bo'sh kun — faqat tahrirlanganda saqlanadi */
+    const p=dayPlan(r.date),s=scoreFor(r),tr=document.createElement("tr");if(d===today)tr.className="today-row";
     tr.innerHTML=`<td>${i+1}</td><td>${r.date}</td><td>${DAY_NAMES[new Date(r.date+"T12:00:00").getDay()]}</td><td>${r.skip?`<span class="badge">⏸ O‘tkazildi</span> `:""}<select data-k="dayType"><option value="">${r.dayType?"— tanlanmagan":p.key&&r.date<LEGACY_BEFORE?p.type+" (eski)":"— tanlang"}</option>${DAY_TYPE_ORDER.map(k=>`<option value="${k}" ${r.dayType===k?"selected":""}>${DAY_TYPES[k].icon} ${DAY_TYPES[k].type}</option>`).join("")}</select></td>
     <td><input data-k="sport" type="number" min="0" max="100" value="${r.sport}"></td>
     <td><input data-k="food" type="number" min="0" max="100" value="${r.food}"></td>
@@ -864,7 +872,7 @@ function renderTracking(){
     <td><select data-k="creatine"><option value="true" ${r.creatine?"selected":""}>Ha</option><option value="false" ${!r.creatine?"selected":""}>Yo‘q</option></select></td>
     <td class="score">${s}%</td><td class="rating ${classFor(s)}">${labelFor(s)}</td>
     <td><input class="note" data-k="extraNote" value="${(r.extraNote||"").replaceAll('"',"&quot;")}"></td>`;
-    tr.querySelectorAll("input,select").forEach(inp=>inp.onchange=()=>{let v=inp.value;if(inp.dataset.k==="dayType"){setDayType(r.date,v);afterQuickEdit();return}if(inp.dataset.k==="creatine")v=v==="true";records[r.date][inp.dataset.k]=v;save();let sc=scoreFor(records[r.date]);tr.querySelector(".score").textContent=sc+"%";let rt=tr.querySelector(".rating");rt.textContent=labelFor(sc);rt.className="rating "+classFor(sc);renderDashboard()});
+    tr.querySelectorAll("input,select").forEach(inp=>inp.onchange=()=>{let v=inp.value;if(inp.dataset.k==="dayType"){setDayType(r.date,v);afterQuickEdit();return}if(inp.dataset.k==="creatine")v=v==="true";rec(r.date)[inp.dataset.k]=v;save();let sc=scoreFor(records[r.date]);tr.querySelector(".score").textContent=sc+"%";let rt=tr.querySelector(".rating");rt.textContent=labelFor(sc);rt.className="rating "+classFor(sc);renderDashboard()});
     tbody.appendChild(tr);
   });
 }
@@ -1256,6 +1264,7 @@ async function bootstrap(){
   document.getElementById("accountBtn").onclick=openAuth;document.getElementById("closeAuth").onclick=closeAuth;
   document.getElementById("authModal").onclick=e=>{if(e.target.id==="authModal")closeAuth()};
   document.getElementById("signInBtn").onclick=handleSignIn;document.getElementById("signUpBtn").onclick=handleSignUp;
+  document.getElementById("trackPrev").onclick=()=>{trackOffset--;renderTracking()};document.getElementById("trackNext").onclick=()=>{trackOffset++;renderTracking()};document.getElementById("trackToday").onclick=()=>{trackOffset=0;renderTracking();document.querySelector("#trackingTable .today-row")?.scrollIntoView({block:"center",behavior:"smooth"})};
   document.getElementById("modalLogoutBtn").onclick=logoutCloud;document.getElementById("setPasswordBtn").onclick=setCloudPassword;document.getElementById("newPassword2").addEventListener("keydown",e=>{if(e.key==="Enter")setCloudPassword()});document.getElementById("logoutCloud").onclick=logoutCloud;
   document.getElementById("syncNowBtn").onclick=()=>mergeCloudAndLocal({silent:false});
   document.getElementById("mergeCloud").onclick=()=>mergeCloudAndLocal({silent:false}).catch(e=>alert(e.message));
