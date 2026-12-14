@@ -100,7 +100,7 @@ background:rgba(255,179,77,.08);border-radius:8px}
 .auth-modal.hidden{display:none}.auth-card{width:min(460px,100%);background:linear-gradient(145deg,#10253a,#071625);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 25px 80px rgba(0,0,0,.55)}
 .auth-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px}.auth-head h3{margin:0;color:var(--cyan);font-size:22px}.auth-head p{margin:6px 0 0;color:var(--muted);font-size:13px}.icon-btn{border:1px solid var(--line);background:#0b1d2e;color:white;width:36px;height:36px;border-radius:10px;cursor:pointer}
 .auth-fields{display:grid;gap:11px}.auth-fields label{display:grid;gap:6px;color:#bcd2e2;font-size:13px}.auth-fields input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#071625;color:white;outline:none}.auth-fields input:focus{border-color:var(--cyan)}
-.auth-buttons{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}.auth-tools{display:grid;gap:9px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.auth-message{min-height:20px;margin-top:12px;color:var(--muted);font-size:13px;line-height:1.45}.auth-message.error{color:#ffafb5}.auth-message.success{color:#9cf0ca}
+.auth-buttons{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}.auth-tools{display:grid;gap:9px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.pw-box{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.pw-box summary{cursor:pointer;color:#d7ebf7;font-weight:600;padding:4px 0}.pw-box .btn{margin-top:12px;width:100%}.auth-message{min-height:20px;margin-top:12px;color:var(--muted);font-size:13px;line-height:1.45}.auth-message.error{color:#ffafb5}.auth-message.success{color:#9cf0ca}
 .account-box{padding:12px;border:1px solid rgba(52,230,154,.35);border-radius:12px;background:rgba(52,230,154,.07)}.account-box b{display:block;color:var(--green);overflow-wrap:anywhere}.small-note{font-size:12px;color:var(--muted);line-height:1.45}
 .cloud-card{margin-top:14px}.cloud-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
 @media(max-width:720px){.sync-pill{width:100%;justify-content:center}.auth-buttons,.cloud-grid{grid-template-columns:1fr}.auth-card{padding:17px}.mode{display:none}.photo-grid{grid-template-columns:1fr 1fr}}
@@ -448,6 +448,15 @@ background:rgba(255,179,77,.08);border-radius:8px}
         <button class="btn" id="restoreBackupBtn" type="button">Oxirgi avtomatik backupni tiklash</button>
         <button class="btn danger" id="modalLogoutBtn" type="button">Chiqish</button>
       </div>
+      <details class="pw-box" id="pwBox">
+        <summary>🔑 Parol o‘rnatish / o‘zgartirish</summary>
+        <p class="small-note">Boshqa qurilmada (masalan, kompyuterda) email va shu parol bilan kirasiz — sehrli havola kerak bo‘lmaydi.</p>
+        <div class="auth-fields">
+          <label>Yangi parol<input id="newPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Kamida 8 ta belgi"></label>
+          <label>Parolni takrorlang<input id="newPassword2" type="password" autocomplete="new-password" minlength="8"></label>
+        </div>
+        <button class="btn primary" id="setPasswordBtn" type="button">Parolni saqlash</button>
+      </details>
     </div>
     <div class="auth-message" id="authMessage" aria-live="polite"></div>
   </div>
@@ -514,6 +523,22 @@ async function ensureValidSession(){
   const now=Math.floor(Date.now()/1000);
   if(Number(cloudSession.expires_at||0)<now+60)await refreshCloudSession();
   return cloudSession;
+}
+async function setCloudPassword(){
+  const a=document.getElementById("newPassword"),b=document.getElementById("newPassword2"),btn=document.getElementById("setPasswordBtn");
+  const p1=a.value,p2=b.value;
+  if(p1.length<8)return setAuthMessage("Parol kamida 8 ta belgidan iborat bo‘lsin.","error");
+  if(p1!==p2)return setAuthMessage("Ikkala parol bir xil emas.","error");
+  btn.disabled=true;setAuthMessage("Parol saqlanmoqda...");
+  try{
+    const s=await ensureValidSession();
+    await authFetch("/auth/v1/user",{method:"PUT",token:s.access_token,body:JSON.stringify({password:p1})});
+    a.value="";b.value="";document.getElementById("pwBox").open=false;
+    setAuthMessage(`Parol saqlandi. Endi boshqa qurilmada ${sessionUser()?.email||"email"} va shu parol bilan kirishingiz mumkin.`,"success");
+  }catch(e){
+    const m=String(e.message||e);
+    setAuthMessage(/reauth|recent/i.test(m)?"Supabase qayta tasdiqlashni so‘rayapti: chiqib, qayta kiring va yana urinib ko‘ring.":/weak|short|pwned|leaked/i.test(m)?"Parol juda oddiy yoki sizib chiqqan parollar ro‘yxatida bor — boshqasini tanlang.":/same/i.test(m)?"Bu parol avvalgisi bilan bir xil.":"Parol saqlanmadi: "+m,"error");
+  }finally{btn.disabled=false}
 }
 async function logoutCloud(){
   try{if(cloudSession?.access_token)await fetch(`${SUPABASE_URL}/auth/v1/logout`,{method:"POST",headers:authHeaders(cloudSession.access_token)})}catch(_){}
@@ -1231,7 +1256,7 @@ async function bootstrap(){
   document.getElementById("accountBtn").onclick=openAuth;document.getElementById("closeAuth").onclick=closeAuth;
   document.getElementById("authModal").onclick=e=>{if(e.target.id==="authModal")closeAuth()};
   document.getElementById("signInBtn").onclick=handleSignIn;document.getElementById("signUpBtn").onclick=handleSignUp;
-  document.getElementById("modalLogoutBtn").onclick=logoutCloud;document.getElementById("logoutCloud").onclick=logoutCloud;
+  document.getElementById("modalLogoutBtn").onclick=logoutCloud;document.getElementById("setPasswordBtn").onclick=setCloudPassword;document.getElementById("newPassword2").addEventListener("keydown",e=>{if(e.key==="Enter")setCloudPassword()});document.getElementById("logoutCloud").onclick=logoutCloud;
   document.getElementById("syncNowBtn").onclick=()=>mergeCloudAndLocal({silent:false});
   document.getElementById("mergeCloud").onclick=()=>mergeCloudAndLocal({silent:false}).catch(e=>alert(e.message));
   document.getElementById("forceDownloadBtn").onclick=()=>downloadStateFromCloud({force:true}).catch(e=>setAuthMessage(e.message,"error"));
