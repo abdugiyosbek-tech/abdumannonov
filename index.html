@@ -105,6 +105,8 @@ background:rgba(255,179,77,.08);border-radius:8px}
 .account-box{padding:12px;border:1px solid rgba(52,230,154,.35);border-radius:12px;background:rgba(52,230,154,.07)}.account-box b{display:block;color:var(--green);overflow-wrap:anywhere}.small-note{font-size:12px;color:var(--muted);line-height:1.45}
 .cloud-card{margin-top:14px}.cloud-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
 .phone-only{display:none}
+.late-card{margin-bottom:14px;border-color:rgba(255,179,77,.5)}.late-card[hidden]{display:none}
+.late-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .supp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:end}
 @media(max-width:720px){.supp-grid{grid-template-columns:1fr 1fr}.supp-grid .field:last-child{grid-column:1/-1}}
 @media(max-width:720px){.desk-only{display:none}.phone-only{display:block}.sync-pill{width:100%;justify-content:center}.auth-buttons,.cloud-grid{grid-template-columns:1fr}.auth-card{padding:17px}.mode{display:none}.photo-grid{grid-template-columns:1fr 1fr}}
@@ -212,6 +214,11 @@ background:rgba(255,179,77,.08);border-radius:8px}
     </div>
 
     <section id="dashboard" class="section active">
+      <div class="card late-card" id="lateCard" hidden>
+        <h3>🔔 Bugun hali to‘ldirilmagan</h3>
+        <p class="small-note" id="lateNote"></p>
+        <div class="late-list" id="lateList"></div>
+      </div>
       <div class="grid nova-hero">
         <div class="card core-card">
           <svg id="novaCore" viewBox="0 0 400 400" role="img" aria-label="Bugungi energiya yadrosi: kaloriya, makro, missiya va suv"></svg>
@@ -419,6 +426,15 @@ background:rgba(255,179,77,.08);border-radius:8px}
         <button class="btn primary" id="saveSettings" style="margin-top:14px">Sozlamalarni saqlash</button>
       </div>
       <div class="card cloud-card">
+        <h3>🔔 Kechki eslatma (Telegram)</h3>
+        <p class="muted">Soat 21:00 da kundalikda bo‘sh joy qolgan bo‘lsa, @Novagymbot nimalar yetishmayotganini yozadi. 22:30 gacha to‘ldirilmasa, yana bir marta eslatadi. Hammasi joyida bo‘lsa, xabar kelmaydi.</p>
+        <div class="inline">
+          <button class="btn primary" id="remindOn" type="button">Eslatmani yoqish</button>
+          <button class="btn" id="remindOff" type="button">O‘chirish</button>
+        </div>
+        <p class="small-note" id="remindNote" aria-live="polite">Yoqish uchun portalni Telegram’dagi @Novagymbot orqali oching.</p>
+      </div>
+      <div class="card cloud-card">
         <h3>Bulut sinxronizatsiyasi</h3>
         <p class="muted" id="cloudAccountText">Akkauntga kirilmagan. Ma’lumotlar faqat shu qurilmada saqlanadi.</p>
         <div class="cloud-grid">
@@ -488,6 +504,7 @@ background:rgba(255,179,77,.08);border-radius:8px}
 <script>
 
 /* Telegram mini ilova: to'liq balandlik, pastga surganda yopilmaslik, portal ranglari. Oddiy brauzerda hech narsa qilmaydi. */
+const TG_INIT_DATA=new URLSearchParams(location.hash.replace(/^#/,"")).get("tgWebAppData")||"";
 (function initTelegram(){
   const tg=window.TelegramWebviewProxy;if(!tg?.postEvent)return;
   const send=(type,data={})=>{try{tg.postEvent(type,JSON.stringify(data))}catch(_){}};
@@ -1056,7 +1073,50 @@ function novaBriefing(){
   const note=(r.extraNote||"").trim();if(note)s+=` Izohingiz: “${note.length>90?note.slice(0,90)+"…":note}”.`;
   return {s,tips:tips.slice(0,6)};
 }
+/* Kechki eslatma: 21:00 dan keyin bugungi bo'sh joylar. Xuddi shu ro'yxat serverda ham bor: supabase/functions/nova-remind/index.ts (missingToday) */
+const LATE_HOUR=21;
+function missingToday(){
+  const date=todayKey(),r=records[date]||{},p=dayPlan(date),out=[],n=k=>Number(r[k])||0;
+  const gym=p.key==="leg"||p.key==="upper",wGoal=Number(settings.waterGoal)||3;
+  if(!p.key&&!r.skip)out.push(["Kun turi tanlanmagan","missionType"]);
+  if(p.key&&p.key!=="rest"&&!r.skip&&!n("sport")&&!(r.missionDone||[]).length)out.push(["Mashg‘ulot belgilanmagan","missionList"]);
+  if(n("water")<wGoal)out.push([n("water")?`Suv ${n("water")} / ${wGoal} L`:"Suv","glasses"]);
+  if(!n("sleep"))out.push(["Uyqu","sleep"]);
+  if(!n("steps"))out.push(["Qadamlar","steps"]);
+  if(!n("actualKcal"))out.push(["Yeyilgan kkal","actualKcal"]);
+  if(!n("actualProtein"))out.push(["Ovqatdan oqsil","actualProtein"]);
+  if(gym&&!r.skip&&!shakeGrams(r))out.push(["Protein kokteyl","shakeG"]);
+  const c=creatineGrams(r),cg=creatineGoal(date);
+  if(c<cg)out.push([c?`Kreatin ${c} / ${cg} g`:"Kreatin",gym&&!creatinePre(r)?"creatinePre":"creatinePost"]);
+  return out;
+}
+function renderLate(){
+  const card=document.getElementById("lateCard"),miss=new Date().getHours()>=LATE_HOUR?missingToday():[];
+  card.hidden=!miss.length;if(!miss.length)return;
+  document.getElementById("lateNote").textContent=`${miss.length} ta joy qoldi. Bosing, o‘sha maydon ochiladi.`;
+  document.getElementById("lateList").innerHTML=miss.map(([x,id])=>`<button class="chip" type="button" data-go="${id}">${esc(x)}</button>`).join("");
+}
+function goToField(id){
+  const d=todayKey();document.getElementById("todayDate").value=d;loadToday(d);showPage("today");
+  const el=document.getElementById(id);el.scrollIntoView({block:"center"});if(el.matches("input"))el.focus({preventScroll:true});
+}
+/* Telegram eslatmasi: Supabase Edge Function nova-remind */
+async function remindCall(action){
+  const note=document.getElementById("remindNote"),say=x=>{note.textContent=x};
+  if(!sessionUser()?.id)return say("Avval akkauntga kiring.");
+  if(action==="link"&&!TG_INIT_DATA)return say("Bu tugma faqat Telegram ichida ishlaydi: @Novagymbot → NOVA FIT → Sozlamalar.");
+  const btns=["remindOn","remindOff"].map(i=>document.getElementById(i));btns.forEach(b=>b.disabled=true);say("Kuting…");
+  try{
+    const s=await ensureValidSession();
+    const res=await fetch(`${SUPABASE_URL}/functions/v1/nova-remind`,{method:"POST",headers:authHeaders(s.access_token),body:JSON.stringify({action,initData:action==="link"?TG_INIT_DATA:undefined})});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(data.error||`Xato: HTTP ${res.status}`);
+    say(data.message||"Tayyor.");
+  }catch(e){say(navigator.onLine?(e instanceof TypeError?"Server javob bermadi. Keyinroq urinib ko‘ring.":e.message):"Internet yo‘q.")}
+  finally{btns.forEach(b=>b.disabled=false)}
+}
 function renderNova(){
+  renderLate();
   const svg=document.getElementById("novaCore");if(!svg)return;
   const date=todayKey(),r=rec(date),p=dayPlan(date),items=missionItems(date),done=missionDoneCount(r,items);
   const parts=[[p.protein*4,"#28d7ff"],[p.carbs*4,"#34e69a"],[p.fat*9,"#ffb34d"]],tot=parts.reduce((a,b)=>a+b[0],0)||1;
@@ -1124,6 +1184,9 @@ function novaSpeak(){
 }
 function bindNova(){
   document.getElementById("novaSpeak").onclick=novaSpeak;
+  document.getElementById("lateList").onclick=e=>{const b=e.target.closest("[data-go]");if(b)goToField(b.dataset.go)};
+  document.getElementById("remindOn").onclick=()=>remindCall("link");document.getElementById("remindOff").onclick=()=>remindCall("off");
+  setInterval(renderLate,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderLate()});
   document.getElementById("goToday").onclick=()=>{const t=todayKey();document.getElementById("todayDate").value=t;loadToday(t);showPage("today")};
   document.getElementById("missionList").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const date=document.getElementById("todayDate").value||todayKey(),r=rec(date),items=missionItems(date),i=Number(b.dataset.i);
     const cur=(Array.isArray(r.missionDone)?r.missionDone:[]).filter(x=>Number.isInteger(x)&&x<items.length);r.missionDone=cur.includes(i)?cur.filter(x=>x!==i):cur.concat(i);
@@ -1160,6 +1223,7 @@ function novaContext(){
   L.push(`Bugungi reja: ${p.type}, ${p.kcal} kkal, oqsil ${p.protein} g, uglevod ${p.carbs} g, yog‘ ${p.fat} g, kreatin ${creatineGoal(date)} g.`);
   L.push((r.skip?"Bugun mashq o‘tkazib yuborilgan. ":"")+`Bugungi missiya (${[...done].filter(i=>i<items.length).length}/${items.length} bajarildi; raqamlar mission_done uchun): `+items.map((t,i)=>`${i+1}. ${done.has(i)?"[x]":"[ ]"} ${t}`).join("; "));
   L.push("Bugungi yozuv (faqat kiritilganlari): "+recordSummary(r));
+  const miss=missingToday();if(miss.length)L.push("Bugun hali to‘ldirilmagan yoki me’yorga yetmagan: "+miss.map(x=>x[0]).join(", ")+"."+(new Date().getHours()>=LATE_HOUR?" Soat 21:00 dan o‘tdi: javob oxirida shuni bir gap bilan eslat.":""));
   const notes=[["Ovqat izohi",r.foodNote],["Mashq izohi",r.trainingNote],["Qo‘shimcha izoh",r.extraNote]].filter(x=>(x[1]||"").trim()).map(x=>`${x[0]}: ${String(x[1]).trim().slice(0,300)}`);if(notes.length)L.push(notes.join(" | "));
   const past=Object.values(records).filter(x=>x.date<date).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,7);
   if(past.length)L.push("Oxirgi kunlar:\n"+past.map(x=>`- ${x.date}: kun bahosi ${scoreFor(x)}%; ${recordSummary(x,120)}`).join("\n"));
