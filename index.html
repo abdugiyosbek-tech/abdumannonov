@@ -562,11 +562,22 @@ async function readJsonResponse(response){const text=await response.text();let d
 async function authFetch(path,options={}){const response=await fetch(`${SUPABASE_URL}${path}`,{...options,headers:{...authHeaders(options.token),...(options.headers||{})}});return readJsonResponse(response)}
 async function signUpCloud(email,password){return authFetch(`/auth/v1/signup?redirect_to=${encodeURIComponent(CANONICAL_PORTAL_URL)}`,{method:"POST",body:JSON.stringify({email,password})})}
 async function signInCloud(email,password){return authFetch("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email,password})})}
-async function refreshCloudSession(){
+let refreshInFlight=null;
+function refreshCloudSession(){return refreshInFlight??=doRefreshSession().finally(()=>{refreshInFlight=null})}
+async function doRefreshSession(){
   if(!cloudSession?.refresh_token)throw new Error("Sessiya tugagan. Qayta kiring.");
-  const next=await authFetch("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:JSON.stringify({refresh_token:cloudSession.refresh_token})});
-  storeCloudSession(next);return cloudSession;
+  const mine=cloudSession.refresh_token;
+  /* boshqa oyna sessiyani allaqachon yangilagan bo'lsa, o'shani olamiz */
+  const other=()=>{const s=normalizeSession(safeParseJSON(localStorage.getItem(CLOUD_SESSION_KEY)));if(s?.refresh_token&&s.refresh_token!==mine&&s.user?.id===sessionUser()?.id&&Number(s.expires_at)>Date.now()/1000+60){storeCloudSession(s);return true}return false};
+  if(other())return cloudSession;
+  try{storeCloudSession(await authFetch("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:JSON.stringify({refresh_token:mine})}));return cloudSession}
+  catch(error){
+    if(!/refresh token|session/i.test(error.message))throw error;
+    if(other())return cloudSession;
+    storeCloudSession(null);throw new Error("Sessiya tugagan. Akkauntga qayta kiring — yozuvlaringiz shu qurilmada saqlanib turibdi.");
+  }
 }
+function syncErrorStatus(offline="Internet yo‘q — lokal"){setSyncStatus(!navigator.onLine?offline:cloudSession?"Sinxronlash xatosi":"Sessiya tugagan — qayta kiring","error")}
 async function ensureValidSession(){
   if(!cloudSession)throw new Error("Avval akkauntga kiring.");
   const now=Math.floor(Date.now()/1000);
@@ -590,7 +601,7 @@ async function setCloudPassword(){
   }finally{btn.disabled=false}
 }
 async function logoutCloud(){
-  try{if(cloudSession?.access_token)await fetch(`${SUPABASE_URL}/auth/v1/logout`,{method:"POST",headers:authHeaders(cloudSession.access_token)})}catch(_){}
+  try{if(cloudSession?.access_token)await fetch(`${SUPABASE_URL}/auth/v1/logout?scope=local`,{method:"POST",headers:authHeaders(cloudSession.access_token)})}catch(_){}
   cloudSyncReady=false;storeCloudSession(null);localStorage.removeItem(CLOUD_PENDING_KEY);setAuthMessage("Akkauntdan chiqildi.","success");closeAuth();
 }
 function extractRedirectSession(){
@@ -674,7 +685,7 @@ async function uploadStateToCloud({silent=false,allowUnready=false,backupCloud=t
     const rows=await cloudRequest("/rest/v1/user_state?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=representation"},body:JSON.stringify({user_id:user.id,data:cloudPayload(),updated_at:updatedAt})});
     const savedAt=Array.isArray(rows)&&rows[0]?.updated_at?rows[0].updated_at:updatedAt;
     localStorage.setItem(CLOUD_LAST_SYNC_KEY,savedAt);localStorage.setItem(LOCAL_UPDATED_KEY,savedAt);localStorage.removeItem(CLOUD_PENDING_KEY);markCloudReady();updateCloudUI();setSyncStatus("Bulut bilan sinxronlandi","ok");return true;
-  }catch(error){localStorage.setItem(CLOUD_PENDING_KEY,"1");setSyncStatus("Sinxronlash xatosi","error");if(!silent)setAuthMessage(error.message,"error");return false}finally{cloudBusy=false}
+  }catch(error){localStorage.setItem(CLOUD_PENDING_KEY,"1");syncErrorStatus();if(!silent)setAuthMessage(error.message,"error");return false}finally{cloudBusy=false}
 }
 function scheduleCloudSync(){if(cloudBooting||!cloudSession||!cloudSyncReady)return;clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(()=>mergeCloudAndLocal({silent:true}),1200)}
 async function applyCloudData(row,{backupLocal=true}={}){
@@ -708,7 +719,7 @@ async function mergeCloudAndLocal({silent=false}={}){
     applyStateObject(merged,{render:false,touch:false});await replaceIndexedPhotos(photoData);markCloudReady();
     const ok=await uploadStateToCloud({silent:true,allowUnready:true,backupCloud:false});renderAll();updateCloudUI();
     if(ok&&!silent)setAuthMessage("Lokal va bulutdagi ma’lumotlar xavfsiz birlashtirildi.","success");return ok;
-  }catch(error){setSyncStatus(navigator.onLine?"Sinxronlash xatosi":"Internet yo‘q — lokal","error");if(!silent)setAuthMessage(error.message,"error");return false}
+  }catch(error){syncErrorStatus();if(!silent)setAuthMessage(error.message,"error");return false}
 }
 async function initialCloudSync(){
   if(!cloudSession){updateCloudUI();return}
@@ -720,7 +731,7 @@ async function initialCloudSync(){
     if(localMeaning&&!cloudMeaning){requireSyncChoice("Bulut bo‘sh. Kompyuterdagi ma’lumotni saqlash uchun “Qurilmadagidan bulutni almashtirish” yoki “Xavfsiz birlashtirish”ni bosing.");return}
     if(localMeaning&&cloudMeaning){requireSyncChoice("Ikkala tomonda ham ma’lumot bor. Hech narsa o‘chirilmasligi uchun “Xavfsiz birlashtirish”ni bosing.");return}
     markCloudReady();setSyncStatus("Sinxronlandi — ma’lumot hali yo‘q","ok");updateCloudUI();
-  }catch(error){setSyncStatus(navigator.onLine?"Sinxronlash xatosi":"Internet yo‘q — lokal","error");setAuthMessage(error.message,"error")}
+  }catch(error){syncErrorStatus();setAuthMessage(error.message,"error")}
 }
 async function handleSignIn(){
   const email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value;
