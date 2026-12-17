@@ -105,6 +105,8 @@ background:rgba(255,179,77,.08);border-radius:8px}
 .account-box{padding:12px;border:1px solid rgba(52,230,154,.35);border-radius:12px;background:rgba(52,230,154,.07)}.account-box b{display:block;color:var(--green);overflow-wrap:anywhere}.small-note{font-size:12px;color:var(--muted);line-height:1.45}
 .cloud-card{margin-top:14px}.cloud-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
 .phone-only{display:none}
+.supp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:end}
+@media(max-width:720px){.supp-grid{grid-template-columns:1fr 1fr}.supp-grid .field:last-child{grid-column:1/-1}}
 @media(max-width:720px){.desk-only{display:none}.phone-only{display:block}.sync-pill{width:100%;justify-content:center}.auth-buttons,.cloud-grid{grid-template-columns:1fr}.auth-card{padding:17px}.mode{display:none}.photo-grid{grid-template-columns:1fr 1fr}}
 
 /* FIT JARVIS v6 — NOVA */
@@ -297,6 +299,16 @@ background:rgba(255,179,77,.08);border-radius:8px}
           <div class="skip-ban" id="skipBan" hidden></div>
           <p class="small-note">Tez tugmalar pastdagi “Qo‘shimcha izoh” maydoniga yoziladi. Missiya belgilari “Sport bajarilishi (%)” ni avtomatik hisoblaydi, stakanlar esa “Ichilgan suv”ni.</p>
         </div>
+        <div class="card" style="grid-column:1/-1">
+          <h3>🥤 Protein va kreatin</h3>
+          <div class="supp-grid">
+            <div class="field"><label for="creatinePre">Kreatin, zaldan oldin (g)</label><input id="creatinePre" type="number" inputmode="decimal" min="0" max="25" step="any" placeholder="masalan 2.5"></div>
+            <div class="field"><label for="creatinePost">Kreatin, zaldan keyin (g)</label><input id="creatinePost" type="number" inputmode="decimal" min="0" max="25" step="any" placeholder="masalan 2.5"></div>
+            <div class="field"><label for="shakeG">Protein kokteyl: oqsili (g)</label><input id="shakeG" type="number" inputmode="decimal" min="0" max="200" step="any" placeholder="masalan 24"></div>
+          </div>
+          <p class="small-note" id="suppNote"></p>
+          <p class="small-note">Kukun og‘irligini emas, qadoqda yozilgan 1 porsiyadagi oqsilni yozing: u kunlik oqsilga qo‘shiladi. Yozganingiz darhol saqlanadi.</p>
+        </div>
       </div>
       <div class="card">
         <h3>Bugungi ma’lumotlarni kiriting</h3>
@@ -308,11 +320,10 @@ background:rgba(255,179,77,.08);border-radius:8px}
           <div class="field"><label>Uyqu (soat)</label><input id="sleep" type="number" min="0" step=".1"></div>
           <div class="field"><label>Vazn (kg)</label><input id="weight" type="number" min="40" step=".1"></div>
           <div class="field"><label>Qadamlar</label><input id="steps" type="number" min="0"></div>
-          <div class="field"><label>Kreatin</label><select id="creatine"><option value="true">Ha, 5 g</option><option value="false">Yo‘q</option></select></div>
           <div class="field"><label>Energiya (1–10)</label><input id="energy" type="number" min="1" max="10"></div>
           <div class="field"><label>Kayfiyat (1–10)</label><input id="mood" type="number" min="1" max="10"></div>
           <div class="field"><label>Iste’mol kkal</label><input id="actualKcal" type="number" min="0"></div>
-          <div class="field"><label>Iste’mol oqsil (g)</label><input id="actualProtein" type="number" min="0"></div>
+          <div class="field"><label>Ovqatdan oqsil (g), kokteylsiz</label><input id="actualProtein" type="number" min="0"></div>
           <div class="field wide"><label>Ovqatlanish izohi</label><textarea id="foodNote"></textarea></div>
           <div class="field wide"><label>Mashg‘ulot izohi</label><textarea id="trainingNote"></textarea></div>
           <div class="field full"><label>Qo‘shimcha izoh</label><textarea id="extraNote"></textarea></div>
@@ -327,7 +338,7 @@ background:rgba(255,179,77,.08);border-radius:8px}
         <div class="table-wrap"><table id="trackingTable">
           <thead><tr>
             <th>#</th><th>Sana</th><th>Kun</th><th>Reja</th><th>Sport %</th><th>Ovqat %</th>
-            <th>Suv L</th><th>Uyqu soat</th><th>Vazn kg</th><th>Qadam</th><th>Kreatin</th>
+            <th>Suv L</th><th>Uyqu soat</th><th>Vazn kg</th><th>Qadam</th><th>Protein kokteyl g</th><th>Kreatin oldin g</th><th>Kreatin keyin g</th>
             <th>Umumiy %</th><th>Baho</th><th>Qo‘shimcha izoh</th>
           </tr></thead><tbody></tbody>
         </table></div>
@@ -571,7 +582,7 @@ function extractRedirectSession(){
   const access=hash.get("access_token");
   if(access){const session={access_token:access,refresh_token:hash.get("refresh_token"),expires_in:Number(hash.get("expires_in")||3600),expires_at:Math.floor(Date.now()/1000)+Number(hash.get("expires_in")||3600),token_type:hash.get("token_type")||"bearer"};storeCloudSession(session);history.replaceState({},document.title,location.pathname+location.search);setTimeout(()=>{openAuth();setAuthMessage("Email tasdiqlandi. Endi xavfsiz birlashtirishni bosing.","success")},0)}
 }
-function recordHasData(r){return Boolean(r&&(r.skip===true||(Array.isArray(r.missionDone)&&r.missionDone.length)||Number(r.sport)||Number(r.food)||Number(r.water)||Number(r.sleep)||Number(r.weight)||Number(r.steps)||Number(r.actualKcal)||Number(r.actualProtein)||(r.foodNote||r.trainingNote||r.extraNote||"").trim()))}
+function recordHasData(r){return Boolean(r&&(r.skip===true||(Array.isArray(r.missionDone)&&r.missionDone.length)||Number(r.sport)||Number(r.food)||Number(r.water)||Number(r.sleep)||Number(r.weight)||Number(r.steps)||Number(r.actualKcal)||Number(r.actualProtein)||Number(r.shakeG)||Number(r.creatinePre)||Number(r.creatinePost)||(r.foodNote||r.trainingNote||r.extraNote||"").trim()))}
 function hasMeaningfulState(d){
   if(!d||typeof d!=="object")return false;
   const rs=d.records||{};
@@ -837,7 +848,7 @@ function renderDashboard(){
   document.getElementById("todayPlan").innerHTML=`<p class="small-note" style="margin:0 0 6px">Bugun nima qilasiz?</p>${dayTypePicker(today)}<div class="plan-chip"><b>${DAY_NAMES[new Date(today+"T12:00:00").getDay()]} — ${plan.icon} ${plan.type}</b><p>${plan.plan}</p></div>`;
   bindTypePickers(document.getElementById("todayPlan"));
   document.getElementById("todayMacros").innerHTML=[["kkal",plan.kcal],["Oqsil",plan.protein+" g"],["Uglevod",plan.carbs+" g"],["Yog‘",plan.fat+" g"]].map(x=>`<div class="macro"><b>${x[1]}</b><small>${x[0]}</small></div>`).join("");
-  const tips=[]; if(Number(tr.sleep)>0&&Number(tr.sleep)<6)tips.push("Uyqu 6 soatdan kam — intensivlikni pasaytiring."); if(Number(tr.water)>0&&Number(tr.water)<2)tips.push("Suv 2 litrdan kam — suv iste’molini oshiring."); if(Number(tr.actualProtein)>0&&Number(tr.actualProtein)<136)tips.push("Oqsil 80% dan past — oqsil manbai qo‘shing."); document.getElementById("aiAdvice").textContent=tips.length?tips.join(" "):"Bugungi ma’lumotlarni kiriting — tizim avtomatik tavsiya beradi.";
+  const tips=[]; if(Number(tr.sleep)>0&&Number(tr.sleep)<6)tips.push("Uyqu 6 soatdan kam — intensivlikni pasaytiring."); if(Number(tr.water)>0&&Number(tr.water)<2)tips.push("Suv 2 litrdan kam — suv iste’molini oshiring."); if(proteinTotal(tr)>0&&proteinTotal(tr)<136)tips.push("Oqsil 80% dan past — oqsil manbai qo‘shing."); document.getElementById("aiAdvice").textContent=tips.length?tips.join(" "):"Bugungi ma’lumotlarni kiriting — tizim avtomatik tavsiya beradi.";
   const scores=vals.map(scoreFor), overall=scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length):0;
   document.getElementById("overallScore").textContent=overall+"%";
   let lbl=document.getElementById("scoreLabel");lbl.textContent=labelFor(overall);lbl.className="status "+classFor(overall);
@@ -888,10 +899,12 @@ function renderTracking(){
     <td><input data-k="sleep" type="number" step=".1" value="${r.sleep}"></td>
     <td><input data-k="weight" type="number" step=".1" value="${r.weight}"></td>
     <td><input data-k="steps" type="number" value="${r.steps}"></td>
-    <td><select data-k="creatine"><option value="true" ${r.creatine?"selected":""}>Ha</option><option value="false" ${!r.creatine?"selected":""}>Yo‘q</option></select></td>
+    <td><input data-k="shakeG" type="number" min="0" max="200" step="any" value="${shakeGrams(r)||""}"></td>
+    <td><input data-k="creatinePre" type="number" min="0" max="25" step="any" value="${creatinePre(r)||""}"></td>
+    <td><input data-k="creatinePost" type="number" min="0" max="25" step="any" value="${creatinePost(r)||""}"></td>
     <td class="score">${s}%</td><td class="rating ${classFor(s)}">${labelFor(s)}</td>
     <td><input class="note" data-k="extraNote" value="${(r.extraNote||"").replaceAll('"',"&quot;")}"></td>`;
-    tr.querySelectorAll("input,select").forEach(inp=>inp.onchange=()=>{let v=inp.value;if(inp.dataset.k==="dayType"){setDayType(r.date,v);afterQuickEdit();return}if(inp.dataset.k==="creatine")v=v==="true";rec(r.date)[inp.dataset.k]=v;save();let sc=scoreFor(records[r.date]);tr.querySelector(".score").textContent=sc+"%";let rt=tr.querySelector(".rating");rt.textContent=labelFor(sc);rt.className="rating "+classFor(sc);renderDashboard()});
+    tr.querySelectorAll("input,select").forEach(inp=>inp.onchange=()=>{let v=inp.value;if(inp.dataset.k==="dayType"){setDayType(r.date,v);afterQuickEdit();return}if(["shakeG","creatinePre","creatinePost"].includes(inp.dataset.k)){setSupp(r.date,inp.dataset.k,v);afterQuickEdit();return}rec(r.date)[inp.dataset.k]=v;save();let sc=scoreFor(records[r.date]);tr.querySelector(".score").textContent=sc+"%";let rt=tr.querySelector(".rating");rt.textContent=labelFor(sc);rt.className="rating "+classFor(sc);renderDashboard()});
     tbody.appendChild(tr);
   });
 }
@@ -914,7 +927,7 @@ function renderHabits(){
 function loadToday(date){
   let r=records[date]||{};["sportPct","foodPct","water","sleep","weight","steps","energy","mood","actualKcal","actualProtein","foodNote","trainingNote","extraNote"].forEach(id=>{
     let key={sportPct:"sport",foodPct:"food"}[id]||id;document.getElementById(id).value=r[key]??"";
-  });document.getElementById("creatine").value=String(!!r.creatine);
+  });
   renderMission();
 }
 function saveToday(){
@@ -922,16 +935,16 @@ function saveToday(){
   records[date]??={date};Object.assign(records[date],{
     sport:document.getElementById("sportPct").value,food:document.getElementById("foodPct").value,
     water:document.getElementById("water").value,sleep:document.getElementById("sleep").value,weight:document.getElementById("weight").value,
-    steps:document.getElementById("steps").value,creatine:document.getElementById("creatine").value==="true",
+    steps:document.getElementById("steps").value,
     energy:document.getElementById("energy").value,mood:document.getElementById("mood").value,
     actualKcal:document.getElementById("actualKcal").value,actualProtein:document.getElementById("actualProtein").value,
     foodNote:document.getElementById("foodNote").value,trainingNote:document.getElementById("trainingNote").value,extraNote:document.getElementById("extraNote").value
   });save();renderAll();alert("Ma’lumot saqlandi");
 }
 function drawStats(){
-  const rows=Object.values(records).sort((a,b)=>a.date.localeCompare(b.date)).filter(r=>r.sport||r.food||r.actualKcal||r.actualProtein);
+  const rows=Object.values(records).sort((a,b)=>a.date.localeCompare(b.date)).filter(r=>r.sport||r.food||r.actualKcal||proteinTotal(r));
   drawTwoLines("disciplineChart",rows.map(r=>r.date.slice(5)),rows.map(r=>Number(r.sport)||0),rows.map(r=>Number(r.food)||0),"#28d7ff","#34e69a","Sport","Ovqat");
-  drawTwoLines("macroChart",rows.map(r=>r.date.slice(5)),rows.map(r=>Number(r.actualKcal)||0),rows.map(r=>Number(r.actualProtein)||0),"#ffb34d","#b077ff","Kkal","Oqsil",2600,200);
+  drawTwoLines("macroChart",rows.map(r=>r.date.slice(5)),rows.map(r=>Number(r.actualKcal)||0),rows.map(proteinTotal),"#ffb34d","#b077ff","Kkal","Oqsil",2600,200);
 }
 function drawTwoLines(id,labels,a,b,c1,c2,l1,l2,max1=100,max2=100){
   const s=canvasSetup(id);if(!s)return;let {x,w,h}=s;x.clearRect(0,0,w,h);axes(x,w,h,0,max1);
@@ -940,8 +953,8 @@ function drawTwoLines(id,labels,a,b,c1,c2,l1,l2,max1=100,max2=100){
   x.fillStyle=c1;x.fillText(l1,w-130,18);x.fillStyle=c2;x.fillText(l2,w-70,18);
 }
 function csvExport(){
-  const head=["Sana","Kun","Reja","Sport %","Ovqat %","Suv L","Uyqu","Vazn","Qadam","Kreatin","Umumiy %","Baho","Mashq o‘tkazildi","Izoh"];
-  const rows=Object.values(records).sort((a,b)=>a.date.localeCompare(b.date)).map(r=>[r.date,DAY_NAMES[new Date(r.date+"T12:00:00").getDay()],dayPlan(r.date).type,r.sport,r.food,r.water,r.sleep,r.weight,r.steps,r.creatine?"Ha":"Yo‘q",scoreFor(r),labelFor(scoreFor(r)),r.skip?"Ha":"",r.extraNote||""]);
+  const head=["Sana","Kun","Reja","Sport %","Ovqat %","Suv L","Uyqu","Vazn","Qadam","Ovqat oqsili g","Protein kokteyl g","Jami oqsil g","Kreatin oldin g","Kreatin keyin g","Umumiy %","Baho","Mashq o‘tkazildi","Izoh"];
+  const rows=Object.values(records).sort((a,b)=>a.date.localeCompare(b.date)).map(r=>[r.date,DAY_NAMES[new Date(r.date+"T12:00:00").getDay()],dayPlan(r.date).type,r.sport,r.food,r.water,r.sleep,r.weight,r.steps,r.actualProtein,shakeGrams(r)||"",proteinTotal(r)||"",creatinePre(r)||"",creatinePost(r)||"",scoreFor(r),labelFor(scoreFor(r)),r.skip?"Ha":"",r.extraNote||""]);
   const csv=[head,...rows].map(row=>row.map(v=>`"${String(v??"").replaceAll('"','""')}"`).join(",")).join("\n");
   download(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),"FIT_JARVIS_30_kun.csv");
 }
@@ -1033,8 +1046,8 @@ function novaBriefing(){
   if(lastSleep!=null&&lastSleep<6)tips.push([`Oxirgi uyqu ${lastSleep} soat: bugun intensivlikni pasaytiring.`,"warn"]);
   else if(lastSleep!=null&&lastSleep<Number(settings.sleepGoal))tips.push([`Oxirgi uyqu ${lastSleep} soat: maqsad ${settings.sleepGoal} soat, bugun ertaroq yoting.`,""]);
   if(water<wGoal)tips.push([`Suv: yana ${(wGoal-water).toFixed(1)} L ichish kerak.`,water<wGoal/2?"warn":""]);
-  if(Number(r.actualProtein)>0&&Number(r.actualProtein)<p.protein*0.8)tips.push([`Oqsil ${r.actualProtein} g: rejaning 80% idan kam, oqsil manbai qo‘shing.`,"warn"]);
-  if(!r.creatine)tips.push(["Kreatin 5 g ni unutmang.",""]);
+  if(proteinTotal(r)>0&&proteinTotal(r)<p.protein*0.8)tips.push([`Oqsil ${proteinTotal(r)} g: rejaning 80% idan kam, oqsil manbai qo‘shing.`,"warn"]);
+  if(!creatineGrams(r))tips.push(["Kreatinni unutmang.",""]);else if(creatinePre(r)>0&&!creatinePost(r)&&!r.skip&&p.key!=="rest")tips.push([`Zaldan oldin ${creatinePre(r)} g kreatin ichdingiz. Zaldan keyingisini ham unutmang.`,""]);
   const lw=latestWeight(),gw=Number(settings.goalWeight)||0;
   if(lw&&gw){const left=Math.round((lw-gw)*10)/10;tips.push([left>0?`Joriy vazn ${lw} kg: maqsadgacha ${left} kg qoldi.`:`Maqsad vazniga yetdingiz (${lw} kg).`,left<=0?"good":""])}
   const {now,first}=scanSeries();if(now.waist!=null&&first.waist!=null&&now.waist!==first.waist){const ch=Math.round((now.waist-first.waist)*10)/10;tips.push([ch<0?`Bel ${-ch} sm kichraydi: to‘g‘ri yo‘ldasiz.`:`Bel +${ch} sm: ovqatlanishni qayta ko‘rib chiqing.`,ch<0?"good":"warn"])}
@@ -1073,8 +1086,26 @@ function renderMission(){
   const goal=Math.max(1,Math.round((Number(settings.waterGoal)||3)/0.25)),n=Math.round((Number(r.water)||0)/0.25);
   document.getElementById("glasses").innerHTML=Array.from({length:Math.max(goal,n)},(_,i)=>`<button class="glass${i<n?" on":""}" type="button" data-i="${i}" aria-label="${i+1}-stakan"></button>`).join("");
   document.getElementById("glassNote").textContent=`${Number((n*0.25).toFixed(2))} L /${settings.waterGoal} L · 1 stakan = 250 ml`;
-  document.getElementById("skipToday").checked=!!r.skip;
+  document.getElementById("skipToday").checked=!!r.skip;renderSupp(date);
   const ban=document.getElementById("skipBan");ban.hidden=!r.skip;if(r.skip)ban.textContent="Mashq o‘tkazib yuborildi"+((r.extraNote||"").trim()?": "+r.extraNote.trim():".");
+}
+/* Kreatin (zaldan oldin / keyin) va protein kokteyl gramm bilan. Eski yozuvlarda faqat creatine:true bor edi, u "keyin" 5 g deb olinadi. */
+const hasVal=v=>v!==undefined&&v!==null&&v!=="";
+const gram=v=>Math.max(0,Number(v)||0);
+function creatinePre(r){return gram(r?.creatinePre)}
+function creatinePost(r){return hasVal(r?.creatinePre)||hasVal(r?.creatinePost)?gram(r.creatinePost):(r?.creatine?5:0)}
+function creatineGrams(r){return Math.round((creatinePre(r)+creatinePost(r))*10)/10}
+function setCreatine(r,pre,post){r.creatinePre=String(pre);r.creatinePost=String(post);r.creatine=pre+post>0}
+function shakeGrams(r){return Math.max(0,Number(r?.shakeG)||0)}
+function proteinTotal(r){return Math.round(((Number(r?.actualProtein)||0)+shakeGrams(r))*10)/10}
+function setSupp(date,key,raw){
+  const r=rec(date),s=String(raw??"").trim().replace(",","."),n=Math.round(Math.min(key==="shakeG"?200:25,gram(s))*10)/10;
+  if(key==="creatinePre")setCreatine(r,n,creatinePost(r));else if(key==="creatinePost")setCreatine(r,creatinePre(r),n);else r.shakeG=String(n);
+}
+function renderSupp(date){
+  const r=records[date]||{},c=creatineGrams(r),sh=shakeGrams(r),food=Number(r.actualProtein)||0,set=(id,v)=>{const el=document.getElementById(id);if(document.activeElement!==el)el.value=v>0?v:""};
+  set("shakeG",sh);set("creatinePre",creatinePre(r));set("creatinePost",creatinePost(r));
+  document.getElementById("suppNote").textContent=`Kunlik oqsil: ovqat ${food} g + kokteyl ${sh} g = ${proteinTotal(r)} / ${dayPlan(date).protein} g · Kreatin: ${c>0?`oldin ${creatinePre(r)} g + keyin ${creatinePost(r)} g = ${c} g`:"hali kiritilmagan"}`;
 }
 function afterQuickEdit(){save();renderMission();renderNova();renderDashboard();renderTracking();renderTraining()}
 function novaSpeak(){
@@ -1096,6 +1127,7 @@ function bindNova(){
     r.water=String(Math.round(next*0.25*100)/100);document.getElementById("water").value=r.water;afterQuickEdit()};
   document.getElementById("noteChips").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;const date=document.getElementById("todayDate").value||todayKey(),r=rec(date),t=b.textContent.trim(),ta=document.getElementById("extraNote"),base=ta.value.trim();
     r.extraNote=base?(base.includes(t)?base:base.replace(/[.\s]+$/,"")+". "+t):t;ta.value=r.extraNote;if(b.dataset.skip)r.skip=true;afterQuickEdit()};
+  ["shakeG","creatinePre","creatinePost"].forEach(id=>{const el=document.getElementById(id);el.onchange=()=>{setSupp(document.getElementById("todayDate").value||todayKey(),id,el.value);afterQuickEdit()};el.onkeydown=e=>{if(e.key==="Enter")el.blur()}});
   document.getElementById("skipToday").onchange=e=>{const date=document.getElementById("todayDate").value||todayKey(),r=rec(date);r.skip=e.target.checked;afterQuickEdit()};
   if("speechSynthesis" in window)speechSynthesis.getVoices();
   bindChat();
@@ -1139,10 +1171,10 @@ function recordSummary(r,noteMax=300){
   if(n("weight")!=null)p.push(`vazn ${r.weight} kg`);
   if(n("steps")!=null)p.push(`${r.steps} qadam`);
   if(n("actualKcal")!=null)p.push(`yeyilgan ${r.actualKcal} kkal`);
-  if(n("actualProtein")!=null)p.push(`oqsil ${r.actualProtein} g`);
+  if(proteinTotal(r)>0)p.push(`jami oqsil ${proteinTotal(r)} g`+(shakeGrams(r)?` (shundan protein kokteyl ${shakeGrams(r)} g, allaqachon hisobga olingan)`:""));
   if(n("energy")!=null)p.push(`energiya ${r.energy}`);
   if(n("mood")!=null)p.push(`kayfiyat ${r.mood}`);
-  if(r.creatine)p.push("kreatin ichilgan");
+  if(creatineGrams(r))p.push(`kreatin jami ${creatineGrams(r)} g (zaldan oldin ${creatinePre(r)} g, keyin ${creatinePost(r)} g)`);
   if(r.skip)p.push("mashq o‘tkazilgan");
   for(const [l,k] of [["ovqat izohi","foodNote"],["mashq izohi","trainingNote"],["izoh","extraNote"]]){const t=String(r[k]||"").trim();if(t)p.push(`${l}: ${t.slice(0,noteMax)}`)}
   return p.join(", ")||"hali hech narsa kiritilmagan";
@@ -1164,8 +1196,8 @@ function applyNovaUpdates(date,updates){
       case "weight_kg":{const x=num(v,30,250);if(x!=null){r.weight=r2(x);log.push(`vazn ${r.weight} kg`)}break}
       case "steps":{const x=num(v,0,100000);if(x!=null){r.steps=String(Math.round(x));log.push(`${r.steps} qadam`)}break}
       case "kcal_add":{const x=num(v,0,5000);if(x!=null){r.actualKcal=String(Math.round((Number(r.actualKcal)||0)+x));log.push(`+${Math.round(x)} kkal (jami ${r.actualKcal})`)}break}
-      case "protein_add":{const x=num(v,0,300);if(x!=null){r.actualProtein=String(Math.round((Number(r.actualProtein)||0)+x));log.push(`+${Math.round(x)} g oqsil (jami ${r.actualProtein} g)`)}break}
-      case "creatine":if(v==="true"||v==="false"){r.creatine=v==="true";log.push(r.creatine?"kreatin ichildi":"kreatin ichilmadi")}break;
+      case "protein_add":{const x=num(v,0,300);if(x!=null){r.actualProtein=String(Math.round((Number(r.actualProtein)||0)+x));log.push(`+${Math.round(x)} g oqsil (jami ${proteinTotal(r)} g)`)}break}
+      case "creatine":if(v==="true"||v==="false"){if(v==="false")setCreatine(r,0,0);else if(!creatineGrams(r))setCreatine(r,0,5);log.push(r.creatine?`kreatin ${creatineGrams(r)} g`:"kreatin ichilmadi")}break;
       case "skip":if(v==="true"||v==="false"){r.skip=v==="true";log.push(r.skip?"mashq o‘tkazildi":"mashq belgisi olindi")}break;
       case "mission_done":{const idx=v.split(/[,\s]+/).map(Number).filter(i=>Number.isInteger(i)&&i>=1&&i<=items.length).map(i=>i-1);
         if(idx.length){const cur=(Array.isArray(r.missionDone)?r.missionDone:[]).filter(i=>Number.isInteger(i)&&i<items.length);r.missionDone=[...new Set(cur.concat(idx))].sort((a,b)=>a-b);r.sport=String(Math.round(r.missionDone.length/items.length*100));log.push(`missiya ${r.missionDone.length}/${items.length}`)}break}
