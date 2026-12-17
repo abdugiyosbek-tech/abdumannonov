@@ -302,8 +302,8 @@ background:rgba(255,179,77,.08);border-radius:8px}
         <div class="card" style="grid-column:1/-1">
           <h3>🥤 Protein va kreatin</h3>
           <div class="supp-grid">
-            <div class="field"><label for="creatinePre">Kreatin, zaldan oldin (g)</label><input id="creatinePre" type="number" inputmode="decimal" min="0" max="25" step="any" placeholder="masalan 2.5"></div>
-            <div class="field"><label for="creatinePost">Kreatin, zaldan keyin (g)</label><input id="creatinePost" type="number" inputmode="decimal" min="0" max="25" step="any" placeholder="masalan 2.5"></div>
+            <div class="field" id="creatinePreField"><label for="creatinePre">Kreatin, zaldan oldin (g)</label><input id="creatinePre" type="number" inputmode="decimal" min="0" max="25" step="any" placeholder="masalan 5"></div>
+            <div class="field"><label for="creatinePost" id="creatinePostLabel">Kreatin, zaldan keyin (g)</label><input id="creatinePost" type="number" inputmode="decimal" min="0" max="25" step="any" placeholder="masalan 5"></div>
             <div class="field"><label for="shakeG">Protein kokteyl: oqsili (g)</label><input id="shakeG" type="number" inputmode="decimal" min="0" max="200" step="any" placeholder="masalan 24"></div>
           </div>
           <p class="small-note" id="suppNote"></p>
@@ -1047,7 +1047,8 @@ function novaBriefing(){
   else if(lastSleep!=null&&lastSleep<Number(settings.sleepGoal))tips.push([`Oxirgi uyqu ${lastSleep} soat: maqsad ${settings.sleepGoal} soat, bugun ertaroq yoting.`,""]);
   if(water<wGoal)tips.push([`Suv: yana ${(wGoal-water).toFixed(1)} L ichish kerak.`,water<wGoal/2?"warn":""]);
   if(proteinTotal(r)>0&&proteinTotal(r)<p.protein*0.8)tips.push([`Oqsil ${proteinTotal(r)} g: rejaning 80% idan kam, oqsil manbai qo‘shing.`,"warn"]);
-  if(!creatineGrams(r))tips.push(["Kreatinni unutmang.",""]);else if(creatinePre(r)>0&&!creatinePost(r)&&!r.skip&&p.key!=="rest")tips.push([`Zaldan oldin ${creatinePre(r)} g kreatin ichdingiz. Zaldan keyingisini ham unutmang.`,""]);
+  const cg=creatineGoal(date),cl=Math.round((cg-creatineGrams(r))*10)/10;
+  if(cl>0)tips.push([creatineGrams(r)?`Kreatin: bugun yana ${cl} g qoldi (reja ${cg} g).`:cg===10?"Kreatin 10 g ni unutmang: 5 g zaldan oldin, 5 g zaldan keyin.":`Kreatin ${cg} g ni unutmang.`,""]);
   const lw=latestWeight(),gw=Number(settings.goalWeight)||0;
   if(lw&&gw){const left=Math.round((lw-gw)*10)/10;tips.push([left>0?`Joriy vazn ${lw} kg: maqsadgacha ${left} kg qoldi.`:`Maqsad vazniga yetdingiz (${lw} kg).`,left<=0?"good":""])}
   const {now,first}=scanSeries();if(now.waist!=null&&first.waist!=null&&now.waist!==first.waist){const ch=Math.round((now.waist-first.waist)*10)/10;tips.push([ch<0?`Bel ${-ch} sm kichraydi: to‘g‘ri yo‘ldasiz.`:`Bel +${ch} sm: ovqatlanishni qayta ko‘rib chiqing.`,ch<0?"good":"warn"])}
@@ -1095,6 +1096,8 @@ const gram=v=>Math.max(0,Number(v)||0);
 function creatinePre(r){return gram(r?.creatinePre)}
 function creatinePost(r){return hasVal(r?.creatinePre)||hasVal(r?.creatinePost)?gram(r.creatinePost):(r?.creatine?5:0)}
 function creatineGrams(r){return Math.round((creatinePre(r)+creatinePost(r))*10)/10}
+/* Kunlik kreatin me'yori: zal (oyoq / upper) kuni 10 g, boshqa kunlari yoki mashq o'tkazilsa 5 g */
+function creatineGoal(date){const k=dayPlan(date).key;return (k==="leg"||k==="upper")&&!records[date]?.skip?10:5}
 function setCreatine(r,pre,post){r.creatinePre=String(pre);r.creatinePost=String(post);r.creatine=pre+post>0}
 function shakeGrams(r){return Math.max(0,Number(r?.shakeG)||0)}
 function proteinTotal(r){return Math.round(((Number(r?.actualProtein)||0)+shakeGrams(r))*10)/10}
@@ -1105,7 +1108,9 @@ function setSupp(date,key,raw){
 function renderSupp(date){
   const r=records[date]||{},c=creatineGrams(r),sh=shakeGrams(r),food=Number(r.actualProtein)||0,set=(id,v)=>{const el=document.getElementById(id);if(document.activeElement!==el)el.value=v>0?v:""};
   set("shakeG",sh);set("creatinePre",creatinePre(r));set("creatinePost",creatinePost(r));
-  document.getElementById("suppNote").textContent=`Kunlik oqsil: ovqat ${food} g + kokteyl ${sh} g = ${proteinTotal(r)} / ${dayPlan(date).protein} g · Kreatin: ${c>0?`oldin ${creatinePre(r)} g + keyin ${creatinePost(r)} g = ${c} g`:"hali kiritilmagan"}`;
+  const goal=creatineGoal(date),single=dayPlan(date).key==="rest"&&!creatinePre(r);
+  document.getElementById("creatinePreField").hidden=single;document.getElementById("creatinePostLabel").textContent=single?"Kreatin (g)":"Kreatin, zaldan keyin (g)";
+  document.getElementById("suppNote").textContent=`Kunlik oqsil: ovqat ${food} g + kokteyl ${sh} g = ${proteinTotal(r)} / ${dayPlan(date).protein} g · Kreatin: ${single?c:`oldin ${creatinePre(r)} g + keyin ${creatinePost(r)} g = ${c}`} / ${goal} g${c>=goal?" ✓":""}`;
 }
 function afterQuickEdit(){save();renderMission();renderNova();renderDashboard();renderTracking();renderTraining()}
 function novaSpeak(){
@@ -1152,7 +1157,7 @@ function novaContext(){
   const L=[];
   L.push(`Bugun: ${date} (${["yakshanba","dushanba","seshanba","chorshanba","payshanba","juma","shanba"][new Date(date+"T12:00:00").getDay()]}), soat ${new Date().toTimeString().slice(0,5)}.`);
   L.push(`Profil: bo‘y ${settings.heightCm||"?"} sm, ${Number(settings.isMale)!==0?"erkak":"ayol"}${Number(settings.age)>0?`, ${settings.age} yosh`:""}. Maqsad vazn ${settings.goalWeight||"?"} kg. Joriy vazn ${latestWeight()??"?"} kg. Suv maqsadi ${settings.waterGoal} L, uyqu maqsadi ${settings.sleepGoal} soat.`);
-  L.push(`Bugungi reja: ${p.type}, ${p.kcal} kkal, oqsil ${p.protein} g, uglevod ${p.carbs} g, yog‘ ${p.fat} g.`);
+  L.push(`Bugungi reja: ${p.type}, ${p.kcal} kkal, oqsil ${p.protein} g, uglevod ${p.carbs} g, yog‘ ${p.fat} g, kreatin ${creatineGoal(date)} g.`);
   L.push((r.skip?"Bugun mashq o‘tkazib yuborilgan. ":"")+`Bugungi missiya (${[...done].filter(i=>i<items.length).length}/${items.length} bajarildi; raqamlar mission_done uchun): `+items.map((t,i)=>`${i+1}. ${done.has(i)?"[x]":"[ ]"} ${t}`).join("; "));
   L.push("Bugungi yozuv (faqat kiritilganlari): "+recordSummary(r));
   const notes=[["Ovqat izohi",r.foodNote],["Mashq izohi",r.trainingNote],["Qo‘shimcha izoh",r.extraNote]].filter(x=>(x[1]||"").trim()).map(x=>`${x[0]}: ${String(x[1]).trim().slice(0,300)}`);if(notes.length)L.push(notes.join(" | "));
