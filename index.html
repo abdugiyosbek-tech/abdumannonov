@@ -83,7 +83,7 @@ background:rgba(255,179,77,.08);border-radius:8px}
 @media(max-width:720px){.app{display:block}.sidebar{position:sticky;height:auto;z-index:50;display:flex;align-items:center;padding:8px;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid var(--line);scrollbar-width:thin}
 .brand{padding:0 8px;flex:0 0 auto}.brand div:not(.logo){display:none}.logo{width:38px;height:38px}.nav{display:flex;gap:4px;min-width:max-content}.nav button{width:auto;flex:0 0 auto;justify-content:flex-start;white-space:nowrap;padding:10px}.nav button span{display:inline!important;font-size:12px}.main{padding:14px}.topbar{display:block}.actions{justify-content:flex-start}
 .kpis,.form-grid,.nutrition-cards,.habits,.schedule{grid-template-columns:1fr 1fr}.wide{grid-column:span 2}.title h2{font-size:24px}.dashboard-grid{grid-template-columns:1fr}.chart-grid{grid-template-columns:1fr}}
-@media(max-width:460px){.kpis,.form-grid,.nutrition-cards,.habits,.schedule{grid-template-columns:1fr}.wide{grid-column:span 1}.macro-row{grid-template-columns:repeat(2,1fr)}.auth-card{max-height:92vh;overflow:auto}}
+@media(max-width:460px){.kpis,.form-grid,.nutrition-cards,.habits,.schedule{grid-template-columns:1fr}.wide{grid-column:span 1}.macro-row{grid-template-columns:repeat(2,1fr)}}
 
 .photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.photo-card img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:#071421}.heatmap{display:grid;grid-template-columns:repeat(30,1fr);gap:4px}.heat{aspect-ratio:1;border-radius:4px;background:#173044}.heat.on{background:#36e69b}.summary-box{padding:13px;border-left:3px solid var(--green);background:rgba(52,230,154,.08);border-radius:9px}.inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 
@@ -97,14 +97,15 @@ background:rgba(255,179,77,.08);border-radius:8px}
 .sync-pill.error{color:#ffb1b7;border-color:rgba(255,107,117,.5)}.sync-pill.error::before{background:var(--red)}
 @keyframes pulse{to{transform:scale(1.45);opacity:.55}}
 .auth-modal{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px;background:rgba(1,7,13,.82);backdrop-filter:blur(8px)}
-.auth-modal.hidden{display:none}.auth-card{width:min(460px,100%);background:linear-gradient(145deg,#10253a,#071625);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 25px 80px rgba(0,0,0,.55)}
+.auth-modal.hidden{display:none}.auth-card{width:min(460px,100%);max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);overflow:auto;overscroll-behavior:contain;background:linear-gradient(145deg,#10253a,#071625);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 25px 80px rgba(0,0,0,.55)}
 .auth-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px}.auth-head h3{margin:0;color:var(--cyan);font-size:22px}.auth-head p{margin:6px 0 0;color:var(--muted);font-size:13px}.icon-btn{border:1px solid var(--line);background:#0b1d2e;color:white;width:36px;height:36px;border-radius:10px;cursor:pointer}
 .auth-fields{display:grid;gap:11px}.auth-fields label{display:grid;gap:6px;color:#bcd2e2;font-size:13px}.auth-fields input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#071625;color:white;outline:none}.auth-fields input:focus{border-color:var(--cyan)}
 .auth-buttons{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}.auth-tools{display:grid;gap:9px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.track-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 12px}#trackingTable tr.today-row td{background:rgba(40,215,255,.10)}#trackingTable tr.today-row td:nth-child(2){color:var(--cyan);font-weight:700}
 .pw-box{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.pw-box summary{cursor:pointer;color:#d7ebf7;font-weight:600;padding:4px 0}.pw-box .btn{margin-top:12px;width:100%}.auth-message{min-height:20px;margin-top:12px;color:var(--muted);font-size:13px;line-height:1.45}.auth-message.error{color:#ffafb5}.auth-message.success{color:#9cf0ca}
 .account-box{padding:12px;border:1px solid rgba(52,230,154,.35);border-radius:12px;background:rgba(52,230,154,.07)}.account-box b{display:block;color:var(--green);overflow-wrap:anywhere}.small-note{font-size:12px;color:var(--muted);line-height:1.45}
 .cloud-card{margin-top:14px}.cloud-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
-@media(max-width:720px){.sync-pill{width:100%;justify-content:center}.auth-buttons,.cloud-grid{grid-template-columns:1fr}.auth-card{padding:17px}.mode{display:none}.photo-grid{grid-template-columns:1fr 1fr}}
+.phone-only{display:none}
+@media(max-width:720px){.desk-only{display:none}.phone-only{display:block}.sync-pill{width:100%;justify-content:center}.auth-buttons,.cloud-grid{grid-template-columns:1fr}.auth-card{padding:17px}.mode{display:none}.photo-grid{grid-template-columns:1fr 1fr}}
 
 /* FIT JARVIS v6 — NOVA */
 [hidden]{display:none!important}
@@ -201,9 +202,9 @@ background:rgba(255,179,77,.08);border-radius:8px}
       <div class="actions">
         <span class="sync-pill" id="syncStatus" title="Bulut sinxronizatsiyasi holati">Faqat lokal</span>
         <button class="btn" id="accountBtn" type="button">Akkauntga kirish</button>
-        <button class="btn" id="exportJson">JSON backup</button>
-        <button class="btn" id="exportCsv">CSV eksport</button>
-        <label class="btn">Backup import<input type="file" id="importJson" accept=".json" hidden></label>
+        <button class="btn desk-only" id="exportJson">JSON backup</button>
+        <button class="btn desk-only" id="exportCsv">CSV eksport</button>
+        <label class="btn desk-only">Backup import<input type="file" id="importJson" accept=".json" hidden></label>
         <button class="btn primary" id="saveAll">Saqlash</button>
       </div>
     </div>
@@ -418,6 +419,15 @@ background:rgba(255,179,77,.08);border-radius:8px}
         </div>
         <p class="small-note">Birinchi ulanishda portal hech narsani avtomatik o‘chirmaydi. “Xavfsiz birlashtirish” lokal va bulutdagi ma’lumotlarni qo‘shib saqlaydi. Majburiy almashtirishdan oldin avtomatik backup olinadi.</p>
       </div>
+      <div class="card cloud-card phone-only">
+        <h3>Fayl va zaxira nusxa</h3>
+        <div class="cloud-grid">
+          <button class="btn" id="exportJsonPhone" type="button">JSON backup</button>
+          <button class="btn" id="exportCsvPhone" type="button">CSV eksport</button>
+          <button class="btn" id="importJsonPhone" type="button">Backup import</button>
+        </div>
+        <p class="small-note">Telegram ichida fayl yuklab olinmasligi mumkin. Unda portalni Safari yoki kompyuterda oching.</p>
+      </div>
     </section>
     <div class="footer">FIT JARVIS v6 NOVA — lokal saqlash, xavfsiz birlashtirish va Supabase bulut sinxronizatsiyasi. Tibbiy tashxis vositasi emas.</div>
   </main>
@@ -465,6 +475,15 @@ background:rgba(255,179,77,.08);border-radius:8px}
 </div>
 
 <script>
+
+/* Telegram mini ilova: to'liq balandlik, pastga surganda yopilmaslik, portal ranglari. Oddiy brauzerda hech narsa qilmaydi. */
+(function initTelegram(){
+  const tg=window.TelegramWebviewProxy;if(!tg?.postEvent)return;
+  const send=(type,data={})=>{try{tg.postEvent(type,JSON.stringify(data))}catch(_){}};
+  send("web_app_ready");send("web_app_expand");
+  send("web_app_setup_swipe_behavior",{allow_vertical_swipe:false});
+  send("web_app_set_header_color",{color:"#071321"});send("web_app_set_background_color",{color:"#050d17"});
+})();
 
 const SUPABASE_URL="https://bgdcapcopsrvgsgwewlg.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Aie4TOuElpvrtFu048OCwA_95Xqansl";
@@ -1248,6 +1267,7 @@ async function bootstrap(){
   document.getElementById("saveToday").onclick=saveToday;
   document.getElementById("saveAll").onclick=()=>{save();renderAll();alert(cloudSyncReady?"Barcha ma’lumotlar lokal saqlandi va xavfsiz sinxronlash rejalashtirildi":"Barcha ma’lumotlar lokal saqlandi. Bulut uchun avval xavfsiz birlashtirishni bosing.")};
   document.getElementById("exportJson").onclick=exportJson;document.getElementById("exportCsv").onclick=csvExport;
+  document.getElementById("exportJsonPhone").onclick=exportJson;document.getElementById("exportCsvPhone").onclick=csvExport;document.getElementById("importJsonPhone").onclick=()=>document.getElementById("importJson").click();
   document.getElementById("importJson").onchange=e=>e.target.files[0]&&importJson(e.target.files[0]);
   document.getElementById("saveSettings").onclick=saveSettings;
   window.onresize=()=>{renderDashboard();drawStats()};
