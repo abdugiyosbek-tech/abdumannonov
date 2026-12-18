@@ -351,8 +351,9 @@ th{background:var(--panel-solid)}
       </div>
       <div class="grid dashboard-grid">
         <div class="card">
-          <h3>30 kunlik progress</h3>
+          <h3>Vazn va 7 kunlik o‘rtacha</h3>
           <canvas class="chart" id="weightChart"></canvas>
+          <p class="small-note" id="weightTrendNote" style="margin:8px 0 0"></p>
         </div>
         <div class="card today-plan">
           <h3>Bugungi reja</h3>
@@ -1007,7 +1008,9 @@ function renderDashboard(){
   document.getElementById("scoreRing").style.background=`conic-gradient(var(--green) ${overall*3.6}deg,var(--ring-track) 0deg)`;
   const metrics=[["Sport",avg("sport")],["Ovqatlanish",avg("food")],["Suv",avg("water")/settings.waterGoal*100],["Uyqu",avg("sleep")/settings.sleepGoal*100]];
   document.getElementById("scoreBars").innerHTML=metrics.map(([n,v])=>`<div class="progress-row"><div class="progress-label"><span>${n}</span><b>${Math.round(v||0)}%</b></div><div class="bar"><i style="width:${clamp(v)}%"></i></div></div>`).join("");
-  drawLineChart("weightChart",weights.map(r=>r.date.slice(5)),weights.map(r=>Number(r.weight)),{min:78,max:88,color:cv("cyan")});
+  const wt=weightTrend(weights),wv=weights.map(r=>Number(r.weight)),wAll=[...wv,...wt.avg].filter(v=>v>0);
+  drawLineChart("weightChart",weights.map(r=>r.date.slice(5)),wv,{min:Math.min(78,Math.floor(Math.min(...wAll,99)-1)),max:Math.max(88,Math.ceil(Math.max(...wAll,0)+1)),color:cv("cyan"),avg:wt.avg,avgColor:cv("orange")});
+  document.getElementById("weightTrendNote").textContent=weightTrendNote(wt);
   drawLineChart("scoreChart",entered.map(r=>r.date.slice(5)),entered.map(scoreFor),{min:0,max:100,color:cv("green")});
   drawDualChart("recoveryChart",entered.map(r=>r.date.slice(5)),entered.map(r=>Number(r.sleep)||0),entered.map(r=>Number(r.water)||0));
 }
@@ -1025,7 +1028,25 @@ function drawLineChart(id,labels,values,opt){
   const left=45,right=w-18,top=25,bottom=h-30,step=values.length>1?(right-left)/(values.length-1):0;
   x.strokeStyle=opt.color;x.lineWidth=3;x.beginPath();values.forEach((v,i)=>{let px=left+i*step,py=bottom-(v-opt.min)/(opt.max-opt.min)*(bottom-top);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
   x.fillStyle=opt.color;values.forEach((v,i)=>{let px=left+i*step,py=bottom-(v-opt.min)/(opt.max-opt.min)*(bottom-top);x.beginPath();x.arc(px,py,4,0,Math.PI*2);x.fill()});
+  if(opt.avg?.length>1){x.strokeStyle=opt.avgColor;x.lineWidth=2.5;x.setLineDash([7,5]);x.beginPath();opt.avg.forEach((v,i)=>{let px=left+i*step,py=bottom-(v-opt.min)/(opt.max-opt.min)*(bottom-top);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();x.setLineDash([]);
+    x.font="11px Segoe UI";x.fillStyle=opt.color;x.fillText("Vazn",w-160,16);x.fillStyle=opt.avgColor;x.fillText("7 kunlik o‘rtacha",w-118,16)}
   x.fillStyle=cv("axis");x.font="10px Segoe UI";labels.forEach((l,i)=>{if(i%Math.ceil(labels.length/8)===0)x.fillText(l,left+i*step-10,h-8)});
+}
+/* Vazn: har kun uchun oxirgi 7 kalendar kundagi o'lchovlar o'rtachasi va haftalik sur'at. Kunlik ±1 kg suv tebranishini tekislaydi. */
+function weightTrend(weights){
+  const pts=weights.map(r=>({date:r.date,t:new Date(r.date+"T12:00:00").getTime(),w:Number(r.weight)})).filter(p=>p.w>0);
+  const avg=pts.map(p=>{const win=pts.filter(q=>q.t<=p.t&&q.t>p.t-7*864e5);return win.reduce((a,q)=>a+q.w,0)/win.length});
+  let pace=null;
+  if(pts.length>1){const last=pts.length-1,then=pts.map((p,i)=>i).filter(i=>pts[i].t<=pts[last].t-7*864e5).pop();
+    if(then!=null){const days=(pts[last].t-pts[then].t)/864e5;pace=(avg[last]-avg[then])/days*7}}
+  return {avg,now:avg.length?avg.at(-1):null,pace};
+}
+function weightTrendNote(tr){
+  if(tr.now==null)return "Vaznni kiritib boring: 7 kunlik o‘rtacha va haftalik sur’at shu yerda chiqadi.";
+  const f=x=>(Math.round(x*10)/10).toString().replace("-","−");
+  if(tr.pace==null)return `7 kunlik o‘rtacha: ${f(tr.now)} kg. Sur’at kamida 1 haftalik o‘lchovdan keyin chiqadi.`;
+  const p=tr.pace,verdict=p>0.1?"vazn oshyapti":p>=-0.2?"deyarli o‘zgarmayapti":p>=-1?"yaxshi sur’at":"juda tez — oqsil va kaloriyani kamaytirib yubormang";
+  return `7 kunlik o‘rtacha: ${f(tr.now)} kg · sur’at ${p>0?"+":""}${f(p)} kg/hafta (${verdict}).`;
 }
 function drawDualChart(id,labels,a,b){
   const s=canvasSetup(id);if(!s)return;let {x,w,h}=s;x.clearRect(0,0,w,h);axes(x,w,h,0,8);
