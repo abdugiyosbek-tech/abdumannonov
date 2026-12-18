@@ -6,14 +6,37 @@
 <title>FIT JARVIS v6 — NOVA</title>
 <meta name="description" content="FIT JARVIS v6 — NOVA energiya yadrosi, bugungi missiya, kunlik izohlar, tana skaneri, xavfsiz telefon-kompyuter sinxronizatsiyasi va avtomatik backupli fitness portali.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://bgdcapcopsrvgsgwewlg.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#071321">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0d0b26">
+<script>(function(){var m="auto";try{m=localStorage.getItem("fj_theme")||"auto"}catch(e){}var h=new Date().getHours();document.documentElement.dataset.theme=m==="light"||m==="dark"?m:(h>=6&&h<19?"light":"dark")})()</script>
 <style>
 :root{
-  --bg:#06101c; --panel:#0c1b2b; --panel2:#10253a; --line:#183d5c;
-  --cyan:#28d7ff; --blue:#2994ff; --green:#34e69a; --purple:#b077ff;
-  --orange:#ffb34d; --red:#ff6b75; --text:#edf8ff; --muted:#91abc0;
-  --shadow:0 10px 35px rgba(0,0,0,.28);
+  /* "Shisha" dizayni — kechki rejim. --cyan = asosiy urg'u rang (nomi eski koddan qolgan). */
+  color-scheme:dark;
+  --bg-base:#0d0b26;
+  --bg-grad:radial-gradient(circle at 10% 0%,rgba(91,43,209,.85) 0,transparent 45%),radial-gradient(circle at 100% 40%,rgba(15,143,214,.7) 0,transparent 45%),#0d0b26;
+  --panel:rgba(255,255,255,.07); --panel-solid:#1b1744; --field:rgba(255,255,255,.07); --row:rgba(255,255,255,.05); --line:rgba(255,255,255,.13);
+  --cyan:#9d8cff; --blue:#4fb3ff; --green:#3ee0d0; --purple:#d6a5ff;
+  --orange:#ffb86b; --red:#ff7a93; --text:#f2f0ff; --muted:#b4aee0; --nav-text:#cfc9f5;
+  --grad:linear-gradient(135deg,#7b5cff,#2fa8ff); --accent-soft:rgba(157,140,255,.14); --glow:rgba(139,123,255,.45);
+  --good-text:#7cf0e2; --good-soft:rgba(62,224,208,.1); --good-line:rgba(62,224,208,.35);
+  --warn-text:#ffd29b; --warn-soft:rgba(255,184,107,.1); --warn-line:rgba(255,184,107,.35); --bad-text:#ffb3c1;
+  --track:rgba(255,255,255,.12); --ring-track:rgba(255,255,255,.1); --grid:rgba(255,255,255,.1); --axis:#a49ed6; --core-in:#171338;
+  --sidebar:rgba(13,11,38,.72); --modal-bg:rgba(5,4,20,.6); --blur:blur(14px);
+  --shadow:0 8px 30px rgba(0,0,0,.25);
 }
+/* "Shisha" — kunduzgi rejim */
+html[data-theme=light]{color-scheme:light;
+  --bg-base:#f5f3ff;
+  --bg-grad:radial-gradient(circle at 0% 0%,#d9ccff 0,transparent 50%),radial-gradient(circle at 100% 35%,#c4ecff 0,transparent 50%),#f5f3ff;
+  --panel:rgba(255,255,255,.66); --panel-solid:#ffffff; --field:rgba(255,255,255,.78); --row:rgba(255,255,255,.55); --line:rgba(106,79,240,.16);
+  --cyan:#6a4ff0; --blue:#0284c7; --green:#0d9488; --purple:#9333ea;
+  --orange:#d97706; --red:#e11d48; --text:#221c48; --muted:#6b6596; --nav-text:#4a4380;
+  --accent-soft:rgba(106,79,240,.10); --glow:rgba(106,79,240,.25);
+  --good-text:#0f766e; --good-soft:rgba(13,148,136,.08); --good-line:rgba(13,148,136,.3);
+  --warn-text:#b45309; --warn-soft:rgba(217,119,6,.08); --warn-line:rgba(217,119,6,.3); --bad-text:#be123c;
+  --track:rgba(106,79,240,.12); --ring-track:rgba(106,79,240,.1); --grid:rgba(106,79,240,.12); --axis:#6b6596; --core-in:#ffffff;
+  --sidebar:rgba(255,255,255,.72); --modal-bg:rgba(40,30,90,.3);
+  --shadow:0 8px 26px rgba(90,70,180,.12)}
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(circle at 75% -10%,#12335a 0,#071321 35%,#040b13 75%);
 color:var(--text);font-family:Inter,Segoe UI,Arial,sans-serif;min-height:100vh}
@@ -168,14 +191,79 @@ background:rgba(255,179,77,.08);border-radius:8px}
 .skip-ban{padding:10px 12px;border-radius:10px;border:1px solid rgba(255,107,117,.5);background:rgba(255,107,117,.09);color:#ffd7da;margin-top:8px;font-size:14px}
 .scan-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);margin-bottom:14px}
 #bodyScan{width:100%;max-width:420px;display:block;margin:0 auto}
-#bodyScan text{font-family:Inter,Segoe UI,Arial,sans-serif;font-size:14px;font-weight:600;fill:#edf8ff}
+#bodyScan text{font-family:Inter,Segoe UI,Arial,sans-serif;font-size:14px;font-weight:600;fill:var(--text)}
+#bodyScan,#novaCore{color:var(--cyan)}
 .scan-big{display:flex;flex-wrap:wrap;gap:10px 28px;margin-bottom:12px}
-.scan-big div{display:grid}.scan-big b{font-size:32px;line-height:1.1;color:#fff}.scan-big span{color:var(--muted);font-size:13px}.scan-big small{color:var(--cyan);font-size:13px}
+.scan-big div{display:grid}.scan-big b{font-size:32px;line-height:1.1;color:var(--text)}.scan-big span{color:var(--muted);font-size:13px}.scan-big small{color:var(--cyan);font-size:13px}
 .scan-table{min-width:0!important}.scan-table td,.scan-table th{white-space:nowrap}
 .up{color:var(--red)}.dn{color:var(--green)}
 @media(max-width:1050px){.nova-hero,.scan-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.core-spin,.core-spin2{animation:none}.mbar i{transition:none}}
 
+/* ---------- "Shisha" dizayni: eski qattiq ranglarni o'zgaruvchilarga ulash (ikkala rejim uchun) ---------- */
+body{background:var(--bg-base)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--bg-grad);pointer-events:none}
+.sidebar{background:var(--sidebar);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:none}
+.logo{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 18px var(--glow)}
+.nav button{color:var(--nav-text)}
+.nav button:hover,.nav button.active{background:var(--accent-soft);color:var(--text);border-left-color:var(--cyan)}
+.mode{background:var(--good-soft);border-color:var(--good-line)}.mode b{color:var(--good-text)}.mode p{color:var(--muted)}
+.btn{background:var(--field);color:var(--text);border-color:var(--line)}
+.btn:hover{border-color:var(--cyan)}
+.btn.primary{background:var(--grad);color:#fff;border:0}
+.btn.danger{color:var(--bad-text);background:rgba(255,90,120,.08);border-color:rgba(255,90,120,.4)}
+.card,.kpi{border-radius:20px}
+.card{background:var(--panel);border-color:var(--line);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+.score-ring .inner{background:var(--core-in)}
+.bar,.mbar{background:var(--track)}
+.mbar i{background:var(--grad);box-shadow:none}
+.plan-chip{background:var(--accent-soft);border-color:var(--line)}
+.macro{background:var(--row)}
+.chart{background:var(--row)}
+.field input,.field select,.field textarea,td input,td select,.chat-form textarea,.auth-fields input{background:var(--field);color:var(--text);border-color:var(--line)}
+.field input:focus,.field textarea:focus,.chat-form textarea:focus,.auth-fields input:focus{border-color:var(--cyan)}
+select option{background:var(--panel-solid);color:var(--text)}
+table{background:transparent}
+th,td,.habit-item{border-bottom-color:var(--line)}
+th{background:var(--panel-solid)}
+#trackingTable tr.today-row td{background:var(--accent-soft)}
+.badge{background:var(--accent-soft);color:var(--cyan)}
+.type-pick .chip.on{background:var(--grad);border-color:transparent;color:#fff}
+.day p{color:var(--muted)}
+.footer{color:var(--muted)}
+.photo-card img{background:var(--row)}
+.heat{background:var(--track)}.heat.on{background:var(--green)}
+.note-box{background:var(--warn-soft)}.summary-box{background:var(--good-soft)}
+.sync-pill{background:var(--field);border-color:var(--line);color:var(--muted)}
+.sync-pill.ok{color:var(--good-text);border-color:var(--good-line)}
+.sync-pill.busy{color:var(--cyan)}
+.sync-pill.warn{color:var(--warn-text);border-color:var(--warn-line)}
+.sync-pill.error{color:var(--bad-text)}
+.auth-modal{background:var(--modal-bg)}
+.auth-card{background:var(--panel-solid);border-color:var(--line);border-radius:22px}
+.icon-btn{background:var(--field);color:var(--text);border-color:var(--line)}
+.auth-fields label{color:var(--muted)}
+.pw-box summary{color:var(--text)}
+.auth-message.error{color:var(--bad-text)}.auth-message.success{color:var(--good-text)}
+.account-box{background:var(--good-soft);border-color:var(--good-line)}.account-box b{color:var(--good-text)}
+.core-legend{color:var(--muted)}
+.nova-dot{background:var(--cyan);box-shadow:0 0 12px var(--glow)}
+.nova-say{color:var(--text);border-left-color:var(--cyan)}
+.nova-tips li{color:var(--text);background:var(--accent-soft);border-color:var(--line)}
+.nova-tips li.warn{background:var(--warn-soft);border-color:var(--warn-line)}
+.nova-tips li.good{background:var(--good-soft);border-color:var(--good-line)}
+.mission li{background:var(--row);border-color:var(--line)}
+.mission li.done{background:var(--accent-soft);border-color:var(--cyan)}
+.mission button{color:#fff}
+.mission li.done button{background:var(--grad);border-color:transparent;box-shadow:0 0 10px var(--glow)}
+.glass.on{box-shadow:none}
+.chip{background:var(--field);color:var(--text);border-color:var(--line)}
+.msg.me{background:var(--grad);color:#fff}
+.msg.ai{background:var(--panel);border-color:var(--line);border-left-color:var(--cyan)}
+.msg.err{color:var(--bad-text)}
+.msg .logged{background:var(--good-soft);border-color:var(--good-line);color:var(--good-text)}
+.skip-ban{color:var(--bad-text)}
+.theme-btn{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -205,6 +293,7 @@ background:rgba(255,179,77,.08);border-radius:8px}
       <p>86 kg dan 80 kg gacha — sport, ovqatlanish, uyqu, suv va odatlar nazorati.</p></div>
       <div class="actions">
         <span class="sync-pill" id="syncStatus" title="Bulut sinxronizatsiyasi holati">Faqat lokal</span>
+        <button class="btn theme-btn" id="themeBtn" type="button" title="Kunduzgi / kechki rejim">🌗 Avto</button>
         <button class="btn" id="accountBtn" type="button">Akkauntga kirish</button>
         <button class="btn desk-only" id="exportJson">JSON backup</button>
         <button class="btn desk-only" id="exportCsv">CSV eksport</button>
@@ -503,6 +592,20 @@ background:rgba(255,179,77,.08);border-radius:8px}
 
 <script>
 
+/* Kunduzgi / kechki rejim. Avto: 06:00–19:00 kunduzgi, qolgan vaqt kechki. Tanlov shu qurilmada saqlanadi. */
+const THEME_KEY="fj_theme",THEME_LABELS={auto:"🌗 Avto",light:"☀️ Kunduzgi",dark:"🌙 Kechki"},THEME_BAR={light:"#f5f3ff",dark:"#0d0b26"};
+const cv=name=>getComputedStyle(document.documentElement).getPropertyValue("--"+name).trim();
+function themeMode(){const m=localStorage.getItem(THEME_KEY);return m==="light"||m==="dark"?m:"auto"}
+function currentTheme(){const m=themeMode(),h=new Date().getHours();return m==="auto"?(h>=6&&h<19?"light":"dark"):m}
+function tgThemeColors(t){const tg=window.TelegramWebviewProxy;if(!tg?.postEvent)return;try{tg.postEvent("web_app_set_header_color",JSON.stringify({color:THEME_BAR[t]}));tg.postEvent("web_app_set_background_color",JSON.stringify({color:THEME_BAR[t]}))}catch(_){}}
+function applyTheme({rerender=true}={}){
+  const root=document.documentElement,was=root.dataset.theme,t=currentTheme();root.dataset.theme=t;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content",THEME_BAR[t]);tgThemeColors(t);
+  const b=document.getElementById("themeBtn");if(b){b.textContent=THEME_LABELS[themeMode()];b.title=`Rejim: ${THEME_LABELS[themeMode()].slice(3)} (hozir ${t==="light"?"kunduzgi":"kechki"}). Bosib almashtiring.`}
+  if(rerender&&was!==t&&typeof renderDashboard==="function"){try{renderDashboard();renderNova();renderMeasures();drawStats()}catch(e){console.warn(e)}}
+}
+function cycleTheme(){const order=["auto","light","dark"],next=order[(order.indexOf(themeMode())+1)%3];if(next==="auto")localStorage.removeItem(THEME_KEY);else localStorage.setItem(THEME_KEY,next);applyTheme()}
+
 /* Telegram mini ilova: to'liq balandlik, pastga surganda yopilmaslik, portal ranglari. Oddiy brauzerda hech narsa qilmaydi. */
 const TG_INIT_DATA=new URLSearchParams(location.hash.replace(/^#/,"")).get("tgWebAppData")||"";
 (function initTelegram(){
@@ -510,7 +613,7 @@ const TG_INIT_DATA=new URLSearchParams(location.hash.replace(/^#/,"")).get("tgWe
   const send=(type,data={})=>{try{tg.postEvent(type,JSON.stringify(data))}catch(_){}};
   send("web_app_ready");send("web_app_expand");
   send("web_app_setup_swipe_behavior",{allow_vertical_swipe:false});
-  send("web_app_set_header_color",{color:"#071321"});send("web_app_set_background_color",{color:"#050d17"});
+  const bar=THEME_BAR[document.documentElement.dataset.theme]||THEME_BAR.dark;send("web_app_set_header_color",{color:bar});send("web_app_set_background_color",{color:bar});
 })();
 
 const SUPABASE_URL="https://bgdcapcopsrvgsgwewlg.supabase.co";
@@ -901,11 +1004,11 @@ function renderDashboard(){
   const scores=vals.map(scoreFor), overall=scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length):0;
   document.getElementById("overallScore").textContent=overall+"%";
   let lbl=document.getElementById("scoreLabel");lbl.textContent=labelFor(overall);lbl.className="status "+classFor(overall);
-  document.getElementById("scoreRing").style.background=`conic-gradient(var(--green) ${overall*3.6}deg,rgba(255,255,255,.08) 0deg)`;
+  document.getElementById("scoreRing").style.background=`conic-gradient(var(--green) ${overall*3.6}deg,var(--ring-track) 0deg)`;
   const metrics=[["Sport",avg("sport")],["Ovqatlanish",avg("food")],["Suv",avg("water")/settings.waterGoal*100],["Uyqu",avg("sleep")/settings.sleepGoal*100]];
   document.getElementById("scoreBars").innerHTML=metrics.map(([n,v])=>`<div class="progress-row"><div class="progress-label"><span>${n}</span><b>${Math.round(v||0)}%</b></div><div class="bar"><i style="width:${clamp(v)}%"></i></div></div>`).join("");
-  drawLineChart("weightChart",weights.map(r=>r.date.slice(5)),weights.map(r=>Number(r.weight)),{min:78,max:88,color:"#28d7ff"});
-  drawLineChart("scoreChart",entered.map(r=>r.date.slice(5)),entered.map(scoreFor),{min:0,max:100,color:"#34e69a"});
+  drawLineChart("weightChart",weights.map(r=>r.date.slice(5)),weights.map(r=>Number(r.weight)),{min:78,max:88,color:cv("cyan")});
+  drawLineChart("scoreChart",entered.map(r=>r.date.slice(5)),entered.map(scoreFor),{min:0,max:100,color:cv("green")});
   drawDualChart("recoveryChart",entered.map(r=>r.date.slice(5)),entered.map(r=>Number(r.sleep)||0),entered.map(r=>Number(r.water)||0));
 }
 function canvasSetup(id){
@@ -913,22 +1016,22 @@ function canvasSetup(id){
   c.width=r.width*dpr;c.height=r.height*dpr;const x=c.getContext("2d");x.scale(dpr,dpr);return {c,x,w:r.width,h:r.height};
 }
 function axes(x,w,h,min,max){
-  x.strokeStyle="#21425b";x.lineWidth=1;x.beginPath();for(let i=0;i<5;i++){let y=25+(h-55)*i/4;x.moveTo(42,y);x.lineTo(w-14,y)}x.stroke();
-  x.fillStyle="#7897ad";x.font="11px Segoe UI";for(let i=0;i<5;i++){let v=Math.round(max-(max-min)*i/4);x.fillText(v,6,29+(h-55)*i/4)}
+  x.strokeStyle=cv("grid");x.lineWidth=1;x.beginPath();for(let i=0;i<5;i++){let y=25+(h-55)*i/4;x.moveTo(42,y);x.lineTo(w-14,y)}x.stroke();
+  x.fillStyle=cv("axis");x.font="11px Segoe UI";for(let i=0;i<5;i++){let v=Math.round(max-(max-min)*i/4);x.fillText(v,6,29+(h-55)*i/4)}
 }
 function drawLineChart(id,labels,values,opt){
   const s=canvasSetup(id);if(!s)return;let {x,w,h}=s;x.clearRect(0,0,w,h);axes(x,w,h,opt.min,opt.max);
-  if(values.length<1){x.fillStyle="#6f8ca1";x.fillText("Ma’lumot kiriting",w/2-45,h/2);return}
+  if(values.length<1){x.fillStyle=cv("axis");x.fillText("Ma’lumot kiriting",w/2-45,h/2);return}
   const left=45,right=w-18,top=25,bottom=h-30,step=values.length>1?(right-left)/(values.length-1):0;
   x.strokeStyle=opt.color;x.lineWidth=3;x.beginPath();values.forEach((v,i)=>{let px=left+i*step,py=bottom-(v-opt.min)/(opt.max-opt.min)*(bottom-top);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
   x.fillStyle=opt.color;values.forEach((v,i)=>{let px=left+i*step,py=bottom-(v-opt.min)/(opt.max-opt.min)*(bottom-top);x.beginPath();x.arc(px,py,4,0,Math.PI*2);x.fill()});
-  x.fillStyle="#7897ad";x.font="10px Segoe UI";labels.forEach((l,i)=>{if(i%Math.ceil(labels.length/8)===0)x.fillText(l,left+i*step-10,h-8)});
+  x.fillStyle=cv("axis");x.font="10px Segoe UI";labels.forEach((l,i)=>{if(i%Math.ceil(labels.length/8)===0)x.fillText(l,left+i*step-10,h-8)});
 }
 function drawDualChart(id,labels,a,b){
   const s=canvasSetup(id);if(!s)return;let {x,w,h}=s;x.clearRect(0,0,w,h);axes(x,w,h,0,8);
   const left=45,right=w-18,top=25,bottom=h-30,step=labels.length>1?(right-left)/(labels.length-1):0;
-  [[a,"#b077ff",8],[b,"#28d7ff",4]].forEach(([vals,color,max])=>{x.strokeStyle=color;x.lineWidth=2.5;x.beginPath();vals.forEach((v,i)=>{let px=left+i*step,py=bottom-v/max*(bottom-top);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()});
-  x.fillStyle="#b077ff";x.fillText("Uyqu",w-120,18);x.fillStyle="#28d7ff";x.fillText("Suv",w-65,18);
+  [[a,cv("purple"),8],[b,cv("cyan"),4]].forEach(([vals,color,max])=>{x.strokeStyle=color;x.lineWidth=2.5;x.beginPath();vals.forEach((v,i)=>{let px=left+i*step,py=bottom-v/max*(bottom-top);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()});
+  x.fillStyle=cv("purple");x.fillText("Uyqu",w-120,18);x.fillStyle=cv("cyan");x.fillText("Suv",w-65,18);
 }
 
 let trackOffset=0;
@@ -992,8 +1095,8 @@ function saveToday(){
 }
 function drawStats(){
   const rows=Object.values(records).sort((a,b)=>a.date.localeCompare(b.date)).filter(r=>r.sport||r.food||r.actualKcal||proteinTotal(r));
-  drawTwoLines("disciplineChart",rows.map(r=>r.date.slice(5)),rows.map(r=>Number(r.sport)||0),rows.map(r=>Number(r.food)||0),"#28d7ff","#34e69a","Sport","Ovqat");
-  drawTwoLines("macroChart",rows.map(r=>r.date.slice(5)),rows.map(r=>Number(r.actualKcal)||0),rows.map(proteinTotal),"#ffb34d","#b077ff","Kkal","Oqsil",2600,200);
+  drawTwoLines("disciplineChart",rows.map(r=>r.date.slice(5)),rows.map(r=>Number(r.sport)||0),rows.map(r=>Number(r.food)||0),cv("cyan"),cv("green"),"Sport","Ovqat");
+  drawTwoLines("macroChart",rows.map(r=>r.date.slice(5)),rows.map(r=>Number(r.actualKcal)||0),rows.map(proteinTotal),cv("orange"),cv("purple"),"Kkal","Oqsil",2600,200);
 }
 function drawTwoLines(id,labels,a,b,c1,c2,l1,l2,max1=100,max2=100){
   const s=canvasSetup(id);if(!s)return;let {x,w,h}=s;x.clearRect(0,0,w,h);axes(x,w,h,0,max1);
@@ -1014,7 +1117,7 @@ function loadSettings(){Object.keys(defaultSettings).forEach(k=>document.getElem
 function saveSettings(){Object.keys(defaultSettings).forEach(k=>settings[k]=Number(document.getElementById(k).value));save();renderAll();alert("Sozlamalar saqlandi")}
 
 function renderGym(){const tb=document.querySelector("#gymTable tbody");if(!tb)return;tb.innerHTML="";gymData.slice().sort((a,b)=>b.date.localeCompare(a.date)).forEach((g,i)=>{const tr=document.createElement("tr");tr.innerHTML=`<td>${g.date}</td><td>${g.exercise}</td><td>${g.weight} kg</td><td>${g.sets}</td><td>${g.reps}</td><td>${g.rpe}</td><td>${Math.round(g.weight*g.sets*g.reps)}</td><td>${g.note||""}</td><td><button class="btn danger">×</button></td>`;tr.querySelector("button").onclick=()=>{gymData.splice(gymData.indexOf(g),1);save();renderGym()};tb.appendChild(tr)});const prs={};gymData.forEach(g=>{const k=g.exercise.toLowerCase();if(!prs[k]||Number(g.weight)>Number(prs[k].weight))prs[k]=g});document.getElementById("prList").innerHTML=Object.values(prs).length?Object.values(prs).map(g=>`<div class="plan-chip"><b>${g.exercise}</b>: ${g.weight} kg × ${g.reps}</div>`).join(""):"<p class='muted'>Natija kiritilmagan.</p>"}
-function renderMeasures(){const tb=document.querySelector("#measureTable tbody");if(!tb)return;tb.innerHTML="";const cell=v=>Number(v)>0?esc(v):"—";measureData.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(m=>{const tr=document.createElement("tr");tr.innerHTML=`<td>${esc(m.date)}</td><td>${cell(m.weight)}</td><td>${cell(m.neck)}</td><td>${cell(m.chest)}</td><td>${cell(m.arm)}</td><td>${cell(m.waist)}</td><td>${cell(m.hips)}</td><td>${cell(m.thigh)}</td><td>${cell(m.bodyFat)}</td><td><button class="btn danger">×</button></td>`;tr.querySelector("button").onclick=()=>{measureData.splice(measureData.indexOf(m),1);save();renderMeasures();renderNova()};tb.appendChild(tr)});renderScan();drawLineChart("measureChart",measureData.map(m=>m.date.slice(5)),measureData.map(m=>Number(m.waist)||0),{min:60,max:120,color:"#ffb34d"})}
+function renderMeasures(){const tb=document.querySelector("#measureTable tbody");if(!tb)return;tb.innerHTML="";const cell=v=>Number(v)>0?esc(v):"—";measureData.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(m=>{const tr=document.createElement("tr");tr.innerHTML=`<td>${esc(m.date)}</td><td>${cell(m.weight)}</td><td>${cell(m.neck)}</td><td>${cell(m.chest)}</td><td>${cell(m.arm)}</td><td>${cell(m.waist)}</td><td>${cell(m.hips)}</td><td>${cell(m.thigh)}</td><td>${cell(m.bodyFat)}</td><td><button class="btn danger">×</button></td>`;tr.querySelector("button").onclick=()=>{measureData.splice(measureData.indexOf(m),1);save();renderMeasures();renderNova()};tb.appendChild(tr)});renderScan();drawLineChart("measureChart",measureData.map(m=>m.date.slice(5)),measureData.map(m=>Number(m.waist)||0),{min:60,max:120,color:cv("orange")})}
 function renderHabitHeatmaps(){const box=document.getElementById("habitHeatmaps");if(!box)return;const start=addDays(new Date(),-29);box.innerHTML=habits.map((h,idx)=>{let cells="";for(let i=0;i<30;i++){const d=iso(addDays(start,i));cells+=`<div class="heat ${habitData[d]?.[idx]?"on":""}" title="${d}"></div>`}return `<div style="margin-bottom:10px"><small>${h}</small><div class="heatmap">${cells}</div></div>`}).join("")}
 function renderPhotos(){const box=document.getElementById("photoGrid");if(!box)return;box.innerHTML=photoData.length?photoData.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(p=>`<div class="card photo-card"><img src="${p.data}"><h3>${p.type}</h3><p>${p.date}</p><button class="btn danger" data-id="${p.id}">O‘chirish</button></div>`).join(""):"<p class='muted'>Foto kiritilmagan.</p>";box.querySelectorAll("button").forEach(b=>b.onclick=async()=>{photoData=photoData.filter(p=>String(p.id)!==b.dataset.id);await replaceIndexedPhotos(photoData);save();renderPhotos()})}
 function makeWeekly(){const start=new Date(document.getElementById("weekStart").value+"T12:00:00"),rows=[];for(let i=0;i<7;i++){const k=iso(addDays(start,i));if(records[k])rows.push(records[k])}if(!rows.length){document.getElementById("weeklyReport").innerHTML="<p class='muted'>Bu haftada ma’lumot yo‘q.</p>";return}const scores=rows.map(scoreFor),mean=k=>{const a=rows.filter(r=>Number(r[k])>0);return a.length?a.reduce((s,r)=>s+Number(r[k]),0)/a.length:0},best=rows[scores.indexOf(Math.max(...scores))],weak=[["Sport",mean("sport")],["Ovqat",mean("food")],["Uyqu",mean("sleep")/settings.sleepGoal*100],["Suv",mean("water")/settings.waterGoal*100]].sort((a,b)=>a[1]-b[1])[0],total=Math.round(scores.reduce((a,b)=>a+b,0)/scores.length);document.getElementById("weeklyReport").innerHTML=`<div class="summary-box"><h3>Haftalik baho: ${total}% — ${labelFor(total)}</h3><p>Sport: ${Math.round(mean("sport"))}%</p><p>Ovqatlanish: ${Math.round(mean("food"))}%</p><p>O‘rtacha uyqu: ${mean("sleep").toFixed(1)} soat</p><p>O‘rtacha suv: ${mean("water").toFixed(1)} L</p><p>Eng yaxshi kun: ${best.date} (${scoreFor(best)}%)</p><p>Eng zaif ko‘rsatkich: ${weak[0]}</p>${(()=>{const sk=rows.filter(r=>r.skip).length,notes=rows.filter(r=>(r.extraNote||"").trim());return `<p>O‘tkazib yuborilgan mashq kunlari: ${sk}</p>`+(notes.length?`<p><b>Izohlar:</b></p>`+notes.map(r=>`<p>${esc(r.date.slice(5))}: ${esc(r.extraNote)}</p>`).join(""):"")})()}</div>`}
@@ -1061,19 +1164,19 @@ function renderScan(){
   document.getElementById("scanTitle").textContent=wch<0?`Tana skaneri: bel ${-wch} sm kichraydi`:wch>0?`Tana skaneri: bel +${wch} sm`:"Tana skaneri";
   document.getElementById("scanNote").textContent=rows.length?`${rows.length} ta o‘lchov. Yog‘ foizi kiritilmagan bo‘lsa, bo‘yin va beldan taxminan hisoblanadi (±3–4%). Bo‘y: ${h||"—"} sm (Sozlamalarda o‘zgartiriladi).`:"Har 2–4 haftada bir marta o‘lchang: o‘zgarish shunda aniq ko‘rinadi.";
   const lab=(k,y,side,x1,x2)=>{const v=now[k],n=SCAN_KEYS.find(m=>m[0]===k)[1],t=v!=null?`${n} ${v}`:`${n} —`,tx=side==="l"?4:396,lx=side==="l"?92:308;
-    return `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#28d7ff" stroke-width="2"/><circle cx="${x1}" cy="${y}" r="3" fill="#28d7ff"/><circle cx="${x2}" cy="${y}" r="3" fill="#28d7ff"/><line x1="${side==="l"?x1:x2}" y1="${y}" x2="${lx}" y2="${y}" stroke="#28d7ff" stroke-opacity=".45" stroke-dasharray="3 3"/><text x="${tx}" y="${y+5}" text-anchor="${side==="l"?"start":"end"}">${esc(t)}</text>`};
-  svg.innerHTML=`<defs><linearGradient id="scanFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#28d7ff" stop-opacity=".22"/><stop offset="1" stop-color="#28d7ff" stop-opacity=".04"/></linearGradient></defs>
-  <g fill="url(#scanFill)" stroke="#28d7ff" stroke-opacity=".7" stroke-width="1.5" stroke-linejoin="round">
+    return `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="currentColor" stroke-width="2"/><circle cx="${x1}" cy="${y}" r="3" fill="currentColor"/><circle cx="${x2}" cy="${y}" r="3" fill="currentColor"/><line x1="${side==="l"?x1:x2}" y1="${y}" x2="${lx}" y2="${y}" stroke="currentColor" stroke-opacity=".45" stroke-dasharray="3 3"/><text x="${tx}" y="${y+5}" text-anchor="${side==="l"?"start":"end"}">${esc(t)}</text>`};
+  svg.innerHTML=`<defs><linearGradient id="scanFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity=".04"/></linearGradient></defs>
+  <g fill="url(#scanFill)" stroke="currentColor" stroke-opacity=".7" stroke-width="1.5" stroke-linejoin="round">
   <circle cx="200" cy="40" r="22"/><path d="M190 60h20v18h-20z"/>
   <path d="M148 86Q200 74 252 86L262 100L250 160Q242 195 244 215Q254 240 254 262L146 262Q146 240 156 215Q158 195 150 160L138 100Z"/>
   <path d="M138 96L120 170L114 240L126 242L136 175L150 120Z"/><path d="M262 96L280 170L286 240L274 242L264 175L250 120Z"/>
   <path d="M148 258L154 420L186 420L198 270Z"/><path d="M252 258L246 420L214 420L202 270Z"/></g>
-  <g stroke="#28d7ff" stroke-opacity=".12">${Array.from({length:21},(_,i)=>`<line x1="110" x2="290" y1="${20+i*20}" y2="${20+i*20}"/>`).join("")}</g>
+  <g stroke="currentColor" stroke-opacity=".12">${Array.from({length:21},(_,i)=>`<line x1="110" x2="290" y1="${20+i*20}" y2="${20+i*20}"/>`).join("")}</g>
   ${lab("neck",70,"l",190,210)}${lab("chest",118,"l",146,254)}${lab("waist",205,"l",156,244)}${lab("hips",250,"l",148,252)}${lab("arm",140,"r",258,272)}${lab("thigh",300,"r",203,250)}`;
 }
-let CORE_TICKS="";for(let i=0;i<120;i++){const a=i/120*Math.PI*2,l=i%10===0?14:i%5===0?9:5,R=192;CORE_TICKS+=`<line x1="${200+R*Math.cos(a)}" y1="${200+R*Math.sin(a)}" x2="${200+(R-l)*Math.cos(a)}" y2="${200+(R-l)*Math.sin(a)}" stroke="#28d7ff" stroke-opacity="${i%10===0?.9:.4}" stroke-width="${i%10===0?2:1}"/>`}
+let CORE_TICKS="";for(let i=0;i<120;i++){const a=i/120*Math.PI*2,l=i%10===0?14:i%5===0?9:5,R=192;CORE_TICKS+=`<line x1="${200+R*Math.cos(a)}" y1="${200+R*Math.sin(a)}" x2="${200+(R-l)*Math.cos(a)}" y2="${200+(R-l)*Math.sin(a)}" stroke="currentColor" stroke-opacity="${i%10===0?.9:.4}" stroke-width="${i%10===0?2:1}"/>`}
 function coreArc(r,a0,a1){return `M${200+r*Math.cos(a0)} ${200+r*Math.sin(a0)}A${r} ${r} 0 ${a1-a0>Math.PI?1:0} 1 ${200+r*Math.cos(a1)} ${200+r*Math.sin(a1)}`}
-let CORE_DASH="";for(let i=0;i<36;i++){const a0=i/36*Math.PI*2;CORE_DASH+=`<path d="${coreArc(172,a0,a0+Math.PI/72)}" stroke="#28d7ff" stroke-opacity=".35" stroke-width="3" fill="none"/>`}
+let CORE_DASH="";for(let i=0;i<36;i++){const a0=i/36*Math.PI*2;CORE_DASH+=`<path d="${coreArc(172,a0,a0+Math.PI/72)}" stroke="currentColor" stroke-opacity=".35" stroke-width="3" fill="none"/>`}
 function coreRing(r,frac,col,w){const C=2*Math.PI*r,f=Math.max(0,Math.min(1,frac||0));return `<circle cx="200" cy="200" r="${r}" fill="none" stroke="${col}" stroke-opacity=".14" stroke-width="${w}"/><circle cx="200" cy="200" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${C*f} ${C}" transform="rotate(-90 200 200)"/>`}
 function novaBriefing(){
   const date=todayKey(),r=rec(date),p=dayPlan(date),items=missionItems(date),done=missionDoneCount(r,items),hr=new Date().getHours();
@@ -1151,18 +1254,18 @@ function renderNova(){
   renderLate();
   const svg=document.getElementById("novaCore");if(!svg)return;
   const date=todayKey(),r=rec(date),p=dayPlan(date),items=missionItems(date),done=missionDoneCount(r,items);
-  const parts=[[p.protein*4,"#28d7ff"],[p.carbs*4,"#34e69a"],[p.fat*9,"#ffb34d"]],tot=parts.reduce((a,b)=>a+b[0],0)||1;
+  const parts=[[p.protein*4,cv("cyan")],[p.carbs*4,cv("green")],[p.fat*9,cv("orange")]],tot=parts.reduce((a,b)=>a+b[0],0)||1;
   let a0=-Math.PI/2,mac="";for(const [v,col] of parts){const a1=a0+v/tot*Math.PI*2-.05;mac+=`<path d="${coreArc(152,a0,a1)}" stroke="${col}" stroke-opacity=".25" stroke-width="30" fill="none"/><path d="${coreArc(152,a0,a1)}" stroke="${col}" stroke-width="16" fill="none"/>`;a0=a1+.05}
   const wf=items.length?done/items.length:0,wa=(Number(r.water)||0)/(Number(settings.waterGoal)||3);
   const status=r.skip?"O‘TKAZILDI":Math.round(wf*100)+"% MISSIYA";
-  svg.innerHTML=`<defs><radialGradient id="coreGlow"><stop offset="0" stop-color="#28d7ff" stop-opacity=".35"/><stop offset="1" stop-color="#28d7ff" stop-opacity="0"/></radialGradient></defs>
+  svg.innerHTML=`<defs><radialGradient id="coreGlow"><stop offset="0" stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient></defs>
   <circle cx="200" cy="200" r="110" fill="url(#coreGlow)"/><g class="core-spin">${CORE_TICKS}</g><g class="core-spin2">${CORE_DASH}</g>${mac}
-  ${coreRing(122,wf,"#28d7ff",7)}${coreRing(108,wa,"#2994ff",7)}
-  <circle cx="200" cy="200" r="94" fill="#06101c" stroke="#28d7ff" stroke-opacity=".35"/>
-  <text x="200" y="194" text-anchor="middle" font-size="44" font-weight="800" fill="#fff">${p.kcal}</text>
-  <text x="200" y="220" text-anchor="middle" font-size="13" fill="#91abc0" font-weight="600">kkal · ${esc(p.type)}</text>
-  <text x="200" y="248" text-anchor="middle" font-size="12" font-weight="700" fill="${r.skip?"#ff6b75":"#28d7ff"}" letter-spacing="1">${status}</text>`;
-  document.getElementById("coreLegend").innerHTML=[["#28d7ff","Oqsil",p.protein],["#34e69a","Uglevod",p.carbs],["#ffb34d","Yog‘",p.fat]].map(([c,n,g])=>`<span><i style="background:${c}"></i>${n} <b>${g} g</b></span>`).join("");
+  ${coreRing(122,wf,cv("cyan"),7)}${coreRing(108,wa,cv("blue"),7)}
+  <circle cx="200" cy="200" r="94" fill="${cv("core-in")}" stroke="currentColor" stroke-opacity=".35"/>
+  <text x="200" y="194" text-anchor="middle" font-size="44" font-weight="800" fill="${cv("text")}">${p.kcal}</text>
+  <text x="200" y="220" text-anchor="middle" font-size="13" fill="${cv("muted")}" font-weight="600">kkal · ${esc(p.type)}</text>
+  <text x="200" y="248" text-anchor="middle" font-size="12" font-weight="700" fill="${r.skip?cv("red"):cv("cyan")}" letter-spacing="1">${status}</text>`;
+  document.getElementById("coreLegend").innerHTML=[[cv("cyan"),"Oqsil",p.protein],[cv("green"),"Uglevod",p.carbs],[cv("orange"),"Yog‘",p.fat]].map(([c,n,g])=>`<span><i style="background:${c}"></i>${n} <b>${g} g</b></span>`).join("");
   const b=novaBriefing();document.getElementById("novaBrief").textContent=b.s;
   document.getElementById("novaTips").innerHTML=b.tips.map(([t,c])=>`<li class="${c}">${esc(t)}</li>`).join("");
 }
@@ -1219,6 +1322,8 @@ function bindNova(){
   document.getElementById("lateList").onclick=e=>{const b=e.target.closest("[data-go]");if(b)goToField(b.dataset.go)};
   document.getElementById("remindOn").onclick=()=>remindCall("link");document.getElementById("remindOff").onclick=()=>remindCall("off");
   setInterval(renderLate,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderLate()});
+  document.getElementById("themeBtn").onclick=cycleTheme;applyTheme({rerender:false});
+  setInterval(applyTheme,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)applyTheme()});
   document.getElementById("goToday").onclick=()=>{const t=todayKey();document.getElementById("todayDate").value=t;loadToday(t);showPage("today")};
   document.getElementById("missionList").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const date=document.getElementById("todayDate").value||todayKey(),r=rec(date),items=missionItems(date),i=Number(b.dataset.i);
     const cur=(Array.isArray(r.missionDone)?r.missionDone:[]).filter(x=>Number.isInteger(x)&&x<items.length);r.missionDone=cur.includes(i)?cur.filter(x=>x!==i):cur.concat(i);
