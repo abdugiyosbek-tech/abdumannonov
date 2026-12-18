@@ -427,7 +427,7 @@ background:rgba(255,179,77,.08);border-radius:8px}
       </div>
       <div class="card cloud-card">
         <h3>🔔 Kechki eslatma (Telegram)</h3>
-        <p class="muted">Soat 21:00 da kundalikda bo‘sh joy qolgan bo‘lsa, @Novagymbot nimalar yetishmayotganini yozadi. 22:30 gacha to‘ldirilmasa, yana bir marta eslatadi. Hammasi joyida bo‘lsa, xabar kelmaydi.</p>
+        <p class="muted">Soat 21:00 da kundalikda bo‘sh joy qolgan bo‘lsa, @Novagymbot nimalar yetishmayotganini yozadi. 22:30 gacha to‘ldirilmasa, yana bir marta eslatadi. Yoqilgandan keyin botga “2 stakan suv ichdim” kabi yozsangiz, NOVA kundalikka qo‘shadi: portal ochilganda ko‘rinadi.</p>
         <div class="inline">
           <button class="btn primary" id="remindOn" type="button">Eslatmani yoqish</button>
           <button class="btn" id="remindOff" type="button">O‘chirish</button>
@@ -703,8 +703,29 @@ async function replaceCloudFromLocal(){
   if(!confirm("Ushbu qurilmadagi ma’lumot bulutdagi holatni almashtiradi. Bulutning oldingi nusxasi avtomatik backup qilinadi. Davom etilsinmi?"))return false;
   const ok=await uploadStateToCloud({allowUnready:true,backupCloud:true});if(ok)setAuthMessage("Qurilmadagi ma’lumot bulutga yuborildi.","success");return ok;
 }
+/* Telegram botga yozilganlar: server nova_inbox ga yozadi, shu yerda kundalikka qo'shiladi.
+   O'chirish + qaytarish bitta so'rovda: ikki qurilma bir yozuvni ikki marta qo'shmaydi. */
+let inboxBusy=false;
+async function pullTelegramInbox(){
+  const user=sessionUser();if(!user?.id||!cloudSyncReady||inboxBusy||!navigator.onLine)return 0;
+  inboxBusy=true;
+  try{
+    const rows=await cloudRequest(`/rest/v1/nova_inbox?user_id=eq.${encodeURIComponent(user.id)}&select=id,date,updates,text`,{method:"DELETE",headers:{Prefer:"return=representation"}});
+    if(!Array.isArray(rows)||!rows.length)return 0;
+    let n=0;
+    for(const row of rows.sort((a,b)=>a.id-b.id)){
+      const applied=applyNovaUpdates(String(row.date||""),row.updates,{maxBackDays:60});if(!applied)continue;n++;
+      novaChat.push({role:"user",content:"📱 Telegram: "+String(row.text||"").slice(0,300)});
+      novaChat.push({role:"assistant",content:"Telegram’dagi xabaringiz kundalikka qo‘shildi.",log:applied});
+    }
+    if(n){saveChat();renderChat()}
+    return n;
+  }catch(error){console.warn("Telegram xabarlari olinmadi",error);return 0}
+  finally{inboxBusy=false}
+}
 async function mergeCloudAndLocal({silent=false}={}){
   if(!cloudSession)return false;if(cloudBusy)return false;
+  await pullTelegramInbox();
   setSyncStatus("Xavfsiz birlashtirilmoqda…","busy");
   try{
     const row=await fetchCloudRow(),localState=cloudPayload();
@@ -1260,9 +1281,9 @@ function recordSummary(r,noteMax=300){
   return p.join(", ")||"hali hech narsa kiritilmagan";
 }
 /* NOVA javobidagi "updates" ni kundalikka qo'llash (tekshiruv + bekor qilish) */
-function applyNovaUpdates(date,updates){
+function applyNovaUpdates(date,updates,{maxBackDays=7}={}){
   if(!Array.isArray(updates)||!updates.length)return null;
-  const today=todayKey(),min=iso(addDays(getStart(),-7));
+  const today=todayKey(),min=iso(addDays(getStart(),-maxBackDays));
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date||"")||date>today||date<min)date=today;
   const had=Object.prototype.hasOwnProperty.call(records,date),before=had?JSON.parse(JSON.stringify(records[date])):null;
   const r=rec(date),items=missionItems(date),log=[];
@@ -1278,6 +1299,10 @@ function applyNovaUpdates(date,updates){
       case "kcal_add":{const x=num(v,0,5000);if(x!=null){r.actualKcal=String(Math.round((Number(r.actualKcal)||0)+x));log.push(`+${Math.round(x)} kkal (jami ${r.actualKcal})`)}break}
       case "protein_add":{const x=num(v,0,300);if(x!=null){r.actualProtein=String(Math.round((Number(r.actualProtein)||0)+x));log.push(`+${Math.round(x)} g oqsil (jami ${proteinTotal(r)} g)`)}break}
       case "creatine":if(v==="true"||v==="false"){if(v==="false")setCreatine(r,0,0);else if(!creatineGrams(r))setCreatine(r,0,5);log.push(r.creatine?`kreatin ${creatineGrams(r)} g`:"kreatin ichilmadi")}break;
+      case "shake_add_g":{const x=num(v,0,200);if(x!=null){r.shakeG=String(Math.round(Math.min(200,shakeGrams(r)+x)*10)/10);log.push(`kokteyl +${Math.round(x*10)/10} g oqsil (jami oqsil ${proteinTotal(r)} g)`)}break}
+      case "creatine_pre_g":{const x=num(v,0,25);if(x!=null){setCreatine(r,Math.round(x*10)/10,creatinePost(r));log.push(`kreatin zaldan oldin ${Math.round(x*10)/10} g (jami ${creatineGrams(r)} g)`)}break}
+      case "creatine_post_g":{const x=num(v,0,25);if(x!=null){setCreatine(r,creatinePre(r),Math.round(x*10)/10);log.push(`kreatin zaldan keyin ${Math.round(x*10)/10} g (jami ${creatineGrams(r)} g)`)}break}
+      case "day_type":if(DAY_TYPES[v]){setDayType(date,v);log.push(`kun turi: ${DAY_TYPES[v].type}`)}break;
       case "skip":if(v==="true"||v==="false"){r.skip=v==="true";log.push(r.skip?"mashq o‘tkazildi":"mashq belgisi olindi")}break;
       case "mission_done":{const idx=v.split(/[,\s]+/).map(Number).filter(i=>Number.isInteger(i)&&i>=1&&i<=items.length).map(i=>i-1);
         if(idx.length){const cur=(Array.isArray(r.missionDone)?r.missionDone:[]).filter(i=>Number.isInteger(i)&&i<items.length);r.missionDone=[...new Set(cur.concat(idx))].sort((a,b)=>a-b);r.sport=String(Math.round(r.missionDone.length/items.length*100));log.push(`missiya ${r.missionDone.length}/${items.length}`)}break}
@@ -1410,6 +1435,7 @@ async function bootstrap(){
 
   renderAll();cloudBooting=false;await initialCloudSync();
   window.addEventListener("online",()=>{setSyncStatus("Internet qaytdi — sinxronlanmoqda","busy");initialCloudSync()});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&cloudSession&&cloudSyncReady)scheduleCloudSync()});
   window.addEventListener("offline",()=>setSyncStatus("Internet yo‘q — lokal saqlandi","warn"));
   if("serviceWorker" in navigator)navigator.serviceWorker.register("./service-worker.js").catch(()=>{});
 }
