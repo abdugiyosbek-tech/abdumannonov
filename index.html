@@ -418,6 +418,8 @@ th{background:var(--panel-solid)}
           <div class="field"><label>Uyqu (soat)</label><input id="sleep" type="number" min="0" step=".1"></div>
           <div class="field"><label>Vazn (kg)</label><input id="weight" type="number" min="40" step=".1"></div>
           <div class="field"><label>Qadamlar</label><input id="steps" type="number" min="0"></div>
+          <div class="field"><label>🏃 Yugurish (daqiqa)</label><input id="runMin" type="number" min="0" max="300"></div>
+          <div class="field"><label>🏃 Yugurish (km)</label><input id="runKm" type="number" min="0" max="60" step=".1"></div>
           <div class="field"><label>Energiya (1–10)</label><input id="energy" type="number" min="1" max="10"></div>
           <div class="field"><label>Kayfiyat (1–10)</label><input id="mood" type="number" min="1" max="10"></div>
           <div class="field"><label>Iste’mol kkal</label><input id="actualKcal" type="number" min="0"></div>
@@ -486,6 +488,7 @@ th{background:var(--panel-solid)}
     <section id="photos" class="section"><div class="card"><h3>Foto progress</h3><p class="muted">Har 2 haftada old, yon va orqa surat kiriting.</p><div class="form-grid"><div class="field"><label>Sana</label><input id="photoDate" type="date"></div><div class="field"><label>Holat</label><select id="photoType"><option>Old</option><option>Yon</option><option>Orqa</option></select></div><div class="field wide"><label>Rasm</label><input id="photoFile" type="file" accept="image/*"></div></div><button class="btn primary" id="addPhoto" style="margin-top:12px">Foto saqlash</button></div><div class="photo-grid" id="photoGrid" style="margin-top:14px"></div></section>
 
     <section id="weekly" class="section">
+      <div class="card" id="goalCard" style="margin-bottom:14px"></div>
       <div class="card"><h3>Umumiy dinamika — hammasi bitta grafikda</h3>
         <div class="inline"><label>Davr: <select id="dynRange" class="btn"><option value="4">4 hafta</option><option value="8">8 hafta</option><option value="12">12 hafta</option><option value="26">6 oy</option></select></label></div>
         <p class="small-note">Har bir ko‘rsatkich maqsadga nisbatan foizda: 100% = maqsad bajarilgan. Vazn — boshlang‘ich vazndan maqsadgacha bosib o‘tilgan yo‘l.</p>
@@ -500,6 +503,7 @@ th{background:var(--panel-solid)}
         <div class="card"><h3>Uyqu (o‘rtacha soat)</h3><canvas class="chart" id="dynSleep"></canvas></div>
         <div class="card"><h3>Suv (o‘rtacha litr)</h3><canvas class="chart" id="dynWater"></canvas></div>
         <div class="card"><h3>Qadamlar (o‘rtacha)</h3><canvas class="chart" id="dynSteps"></canvas></div>
+        <div class="card"><h3>🏃 Yugurish (haftalik daqiqa)</h3><canvas class="chart" id="dynRun"></canvas></div>
         <div class="card"><h3>Mashg‘ulot kunlari</h3><canvas class="chart" id="dynTrain"></canvas></div>
         <div class="card"><h3>Kreatin me’yori bajarilgan kunlar</h3><canvas class="chart" id="dynCreat"></canvas></div>
         <div class="card"><h3>Umumiy ball</h3><canvas class="chart" id="dynScore"></canvas></div>
@@ -522,6 +526,7 @@ th{background:var(--panel-solid)}
         <h3>Maqsad va baholash sozlamalari</h3>
         <div class="form-grid">
           <div class="field"><label>Maqsad vazn (kg)</label><input id="goalWeight" type="number" value="80"></div>
+          <div class="field"><label>Maqsad sanasi</label><input id="goalDate" type="date" value="2027-04-01"></div>
           <div class="field"><label>Suv maqsadi (L)</label><input id="waterGoal" type="number" step=".1" value="3"></div>
           <div class="field"><label>Uyqu maqsadi (soat)</label><input id="sleepGoal" type="number" step=".1" value="7"></div>
           <div class="field"><label>Qadam maqsadi</label><input id="stepsGoal" type="number" value="8000"></div>
@@ -917,10 +922,12 @@ const DAY_TYPES={
   upper:{key:"upper",icon:"💪",type:"Gym upper",plan:"Gym — upper body",kcal:2400,protein:170,carbs:270,fat:70,items:upper},
   swim:{key:"swim",icon:"🏊",type:"Suzish",plan:"Suzish mashg‘uloti",kcal:2400,protein:170,carbs:270,fat:70,
     items:["Quruqlikda qizish — 5–10 daq","Yengil suzish — 200–300 m","Asosiy suzish — 30–40 daq (interval yoki bir tekis)","Sekin suzish / tiklanish — 5 daq","Cho‘zilish — 5–10 daq"]},
+  run:{key:"run",icon:"🏃",type:"Yugurish",plan:"Yugurish — kardio",kcal:2400,protein:170,carbs:270,fat:70,
+    items:["Qizish — 5 daq tez yurish","Yugurish gaplasha oladigan tezlikda — 20–30 daq (boshida yugurish + yurish aralash)","Sekin yurish — 5 daq","Cho‘zilish — 5–10 daq"]},
   rest:{key:"rest",icon:"🧘",type:"Dam / ofis",plan:"Dam olish, stretching yoki yurish",kcal:2200,protein:170,carbs:210,fat:75,
     items:["20–40 daq yurish","Stretching / mobilitet — 10–15 daq"]}
 };
-const DAY_TYPE_ORDER=["boks","leg","upper","swim","rest"];
+const DAY_TYPE_ORDER=["boks","leg","upper","swim","run","rest"];
 const UNSET_PLAN={key:"",icon:"❔",type:"Tanlanmagan",plan:"Bugun nima qilasiz? Yuqoridan mashg‘ulot turini tanlang.",kcal:2200,protein:170,carbs:210,fat:75,
   items:[]};
 /* Eski yozuvlar (tanlov tugmasidan oldingi kunlar) uchun avvalgi haftalik jadval */
@@ -1119,7 +1126,7 @@ function renderHabits(){
   document.querySelectorAll("#habitList input").forEach(c=>c.onchange=()=>{habitData[key][c.dataset.i]=c.checked;save();renderHabitHeatmaps()});
 }
 function loadToday(date){
-  let r=records[date]||{};["sportPct","foodPct","water","sleep","weight","steps","energy","mood","actualKcal","actualProtein","foodNote","trainingNote","extraNote"].forEach(id=>{
+  let r=records[date]||{};["sportPct","foodPct","water","sleep","weight","steps","runMin","runKm","energy","mood","actualKcal","actualProtein","foodNote","trainingNote","extraNote"].forEach(id=>{
     let key={sportPct:"sport",foodPct:"food"}[id]||id;document.getElementById(id).value=r[key]??"";
   });
   renderMission();
@@ -1130,6 +1137,7 @@ function saveToday(){
     sport:document.getElementById("sportPct").value,food:document.getElementById("foodPct").value,
     water:document.getElementById("water").value,sleep:document.getElementById("sleep").value,weight:document.getElementById("weight").value,
     steps:document.getElementById("steps").value,
+    runMin:document.getElementById("runMin").value,runKm:document.getElementById("runKm").value,
     energy:document.getElementById("energy").value,mood:document.getElementById("mood").value,
     actualKcal:document.getElementById("actualKcal").value,actualProtein:document.getElementById("actualProtein").value,
     foodNote:document.getElementById("foodNote").value,trainingNote:document.getElementById("trainingNote").value,extraNote:document.getElementById("extraNote").value
@@ -1156,8 +1164,10 @@ function csvExport(){
 function download(blob,name){let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function exportJson(){download(new Blob([JSON.stringify({version:6,cloudSync:true,safeSync:true,settings,records,habitData,gymData,measureData,photoData},null,2)],{type:"application/json"}),"FIT_JARVIS_v6_backup.json")}
 function importJson(file){let rd=new FileReader();rd.onload=async()=>{try{const d=JSON.parse(rd.result);snapshotLocalState("JSON importdan oldingi holat");applyStateObject(d,{render:false,touch:true});await replaceIndexedPhotos(photoData);cloudSyncReady=false;localStorage.removeItem(CLOUD_READY_USER_KEY);renderAll();updateCloudUI();setSyncStatus("Import qilindi — birlashtirish kerak","warn");alert("Backup lokal tiklandi. Endi Akkaunt bo‘limidan Xavfsiz birlashtirishni bosing.") }catch(e){alert("JSON fayl noto‘g‘ri")}};rd.readAsText(file)}
-function loadSettings(){Object.keys(defaultSettings).forEach(k=>document.getElementById(k).value=settings[k])}
-function saveSettings(){Object.keys(defaultSettings).forEach(k=>settings[k]=Number(document.getElementById(k).value));save();renderAll();alert("Sozlamalar saqlandi")}
+const GOAL_DATE_DEFAULT="2027-04-01";
+function goalDate(){return /^\d{4}-\d{2}-\d{2}$/.test(settings.goalDate||"")?settings.goalDate:GOAL_DATE_DEFAULT}
+function loadSettings(){Object.keys(defaultSettings).forEach(k=>document.getElementById(k).value=settings[k]);const g=document.getElementById("goalDate");if(g)g.value=goalDate()}
+function saveSettings(){Object.keys(defaultSettings).forEach(k=>settings[k]=Number(document.getElementById(k).value));settings.goalDate=document.getElementById("goalDate")?.value||GOAL_DATE_DEFAULT;save();renderAll();alert("Sozlamalar saqlandi")}
 
 function renderGym(){const tb=document.querySelector("#gymTable tbody");if(!tb)return;tb.innerHTML="";gymData.slice().sort((a,b)=>b.date.localeCompare(a.date)).forEach((g,i)=>{const tr=document.createElement("tr");tr.innerHTML=`<td>${g.date}</td><td>${g.exercise}</td><td>${g.weight} kg</td><td>${g.sets}</td><td>${g.reps}</td><td>${g.rpe}</td><td>${Math.round(g.weight*g.sets*g.reps)}</td><td>${g.note||""}</td><td><button class="btn danger">×</button></td>`;tr.querySelector("button").onclick=()=>{gymData.splice(gymData.indexOf(g),1);save();renderGym()};tb.appendChild(tr)});const prs={};gymData.forEach(g=>{const k=g.exercise.toLowerCase();if(!prs[k]||Number(g.weight)>Number(prs[k].weight))prs[k]=g});document.getElementById("prList").innerHTML=Object.values(prs).length?Object.values(prs).map(g=>`<div class="plan-chip"><b>${g.exercise}</b>: ${g.weight} kg × ${g.reps}</div>`).join(""):"<p class='muted'>Natija kiritilmagan.</p>"}
 function renderMeasures(){const tb=document.querySelector("#measureTable tbody");if(!tb)return;tb.innerHTML="";const cell=v=>Number(v)>0?esc(v):"—";measureData.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(m=>{const tr=document.createElement("tr");tr.innerHTML=`<td>${esc(m.date)}</td><td>${cell(m.weight)}</td><td>${cell(m.neck)}</td><td>${cell(m.chest)}</td><td>${cell(m.arm)}</td><td>${cell(m.waist)}</td><td>${cell(m.hips)}</td><td>${cell(m.thigh)}</td><td>${cell(m.bodyFat)}</td><td><button class="btn danger">×</button></td>`;tr.querySelector("button").onclick=()=>{measureData.splice(measureData.indexOf(m),1);save();renderMeasures();renderNova()};tb.appendChild(tr)});renderScan();drawLineChart("measureChart",measureData.map(m=>m.date.slice(5)),measureData.map(m=>Number(m.waist)||0),{min:60,max:120,color:cv("orange")})}
@@ -1175,8 +1185,9 @@ function dynWeekStat(start,days){
   return {start,label:start.slice(8,10)+"."+start.slice(5,7),days:days.length,filled:filled.length,
     weight:avgOf(r=>Number(r.weight)),kcal:avgOf(r=>Number(r.actualKcal)),kcalPlan:pk.length?pk.reduce((a,b)=>a+b,0)/pk.length:null,
     protein:avgOf(proteinTotal),sleep:avgOf(r=>Number(r.sleep)),water:avgOf(r=>Number(r.water)),steps:avgOf(r=>Number(r.steps)),
-    planned:planned.length,train:planned.filter(r=>!r.skip&&(Number(r.sport)>0||(r.missionDone||[]).length)).length,
+    planned:planned.length,train:planned.filter(r=>!r.skip&&(Number(r.sport)>0||Number(r.runMin)>0||(r.missionDone||[]).length)).length,
     creatine:rs.filter(r=>creatineGrams(r)>=creatineGoal(r.date)).length,
+    runMin:rs.reduce((a,r)=>a+(Number(r.runMin)||0),0),runKm:Math.round(rs.reduce((a,r)=>a+(Number(r.runKm)||0),0)*10)/10,
     score:filled.length?Math.round(filled.map(scoreFor).reduce((a,b)=>a+b,0)/filled.length):null};
 }
 function dynWeeks(n){
@@ -1196,10 +1207,12 @@ function dynPct(w,startW){
     steps:w.steps!=null?cap(w.steps/(Number(settings.stepsGoal)||8000)*100):null,
     train:w.planned?cap(w.train/w.planned*100):null,
     creatine:w.filled?cap(w.creatine/w.days*100):null,
+    run:w.runMin>0?cap(w.runMin/RUN_WEEK_GOAL*100):null,
     score:w.score};
 }
 const DYN_SERIES=[["score","Umumiy ball","green",4],["weight","Vazn → maqsad","cyan",2.5],["kcal","Kaloriya rejaga mosligi","orange",2],["protein","Oqsil","purple",2],
-  ["sleep","Uyqu","#6366f1",2],["water","Suv","#0ea5e9",2],["steps","Qadamlar","#ca8a04",2],["train","Mashg‘ulot","#db2777",2],["creatine","Kreatin","#0d9488",2]];
+  ["sleep","Uyqu","#6366f1",2],["water","Suv","#0ea5e9",2],["steps","Qadamlar","#ca8a04",2],["train","Mashg‘ulot","#db2777",2],["creatine","Kreatin","#0d9488",2],["run","Yugurish","#ea580c",2]];
+const RUN_WEEK_GOAL=90; /* daqiqa/hafta: 3 marta × 30 daq */
 function dynColor(c){return c.startsWith("#")?c:cv(c)}
 function drawMultiLines(id,labels,series){
   const s=canvasSetup(id);if(!s)return;let {x,w,h}=s;x.clearRect(0,0,w,h);axes(x,w,h,0,120);
@@ -1222,7 +1235,32 @@ function drawBars(id,labels,vals,opt){
     x.fillStyle=cv("orange");x.font="11px Segoe UI";x.fillText("maqsad "+opt.fmt(opt.target),right-80,Y(opt.target)-5)}
   x.fillStyle=cv("axis");x.font="10px Segoe UI";vals.forEach((v,i)=>{if(i%Math.ceil(vals.length/8)===0)x.fillText(labels[i],left+slot*(i+.5)-12,h-8)});
 }
+/* Maqsad kartasi: sana + vazn, 7 kunlik o'rtacha sur'at bo'yicha prognoz */
+function renderGoal(){
+  const box=document.getElementById("goalCard");if(!box)return;
+  const gd=goalDate(),gw=Number(settings.goalWeight)||80,today=todayKey();
+  const ws=Object.values(records).filter(r=>Number(r.weight)>0).sort((a,b)=>a.date.localeCompare(b.date)),tr=weightTrend(ws);
+  const days=Math.round((new Date(gd+"T12:00:00")-new Date(today+"T12:00:00"))/864e5),weeks=days/7;
+  const f1=v=>(Math.round(v*10)/10).toString().replace("-","−"),dm=d=>`${Number(d.slice(8,10))}-${["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"][Number(d.slice(5,7))-1]}`;
+  let body;
+  if(days<=0)body=`<p>Maqsad sanasi o‘tdi. Sozlamalarda yangi sana qo‘ying.</p>`;
+  else if(tr.now==null)body=`<p>Vaznni kiritib boring — prognoz shu yerda chiqadi.</p>`;
+  else{
+    const left=tr.now-gw,need=left>0?left/weeks:0,proj=tr.pace!=null?tr.now+tr.pace*weeks:null;
+    const ok=left<=0||(tr.pace!=null&&proj<=gw+0.3),warn=need>1?" Bu sur’at juda tez — maqsad sanasini surish yoki maqsadni 1–2 kg yumshatish xavfsizroq.":"";
+    body=`<div class="grid kpis" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:8px">
+      <div class="macro"><b>${days}</b><small>kun qoldi</small></div>
+      <div class="macro"><b>${f1(tr.now)} kg</b><small>hozir (7 kunlik o‘rt.)</small></div>
+      <div class="macro"><b>${left>0?f1(left)+" kg":"✓"}</b><small>maqsadgacha</small></div>
+      <div class="macro"><b>${left>0?"−"+f1(need):"0"} kg</b><small>kerakli sur’at / hafta</small></div>
+      <div class="macro"><b>${tr.pace!=null?(tr.pace>0?"+":"")+f1(tr.pace):"—"} kg</b><small>hozirgi sur’at / hafta</small></div>
+      <div class="macro"><b>${proj!=null?f1(proj)+" kg":"—"}</b><small>${dm(gd)}da prognoz</small></div></div>
+      <p class="small-note" style="margin-top:10px">${left<=0?"🎉 Maqsadga yetdingiz! Endi shaklni saqlash bosqichi.":tr.pace==null?"Prognoz kamida 1 haftalik vazn o‘lchovidan keyin chiqadi.":ok?`✅ Shu sur’atda ${dm(gd)}gacha maqsadga yetasiz.`:`⚠️ Hozirgi sur’at yetmaydi: haftasiga yana ~${f1(Math.max(0,need+tr.pace))} kg tezroq tushish kerak. Kaloriyani rejada ushlang, qadam va kardioni oshiring.`}${warn}</p>`;
+  }
+  box.innerHTML=`<h3>🎯 Maqsad: ${dm(gd)} — ${gw} kg</h3>${body}`;
+}
 function renderDynamics(){
+  renderGoal();
   const sel=document.getElementById("dynRange");if(!sel)return;
   if(!sel.dataset.ready){sel.value=localStorage.getItem(DYN_KEY)||"8";sel.onchange=()=>{localStorage.setItem(DYN_KEY,sel.value);renderDynamics()};sel.dataset.ready="1"}
   const allWeeks=dynWeeks((Number(sel.value)||8)+1),curWeek=allWeeks.at(-1),prevWeek=allWeeks.at(-2);
@@ -1244,6 +1282,7 @@ function renderDynamics(){
   drawBars("dynSleep",labels,weeks.map(w=>w.sleep),{color:"#6366f1",target:Number(settings.sleepGoal)||7,fmt:f1});
   drawBars("dynWater",labels,weeks.map(w=>w.water),{color:"#0ea5e9",target:Number(settings.waterGoal)||3,fmt:f1});
   drawBars("dynSteps",labels,weeks.map(w=>w.steps),{color:"#ca8a04",target:Number(settings.stepsGoal)||8000,fmt:v=>(Math.round(v/100)/10)+"k"});
+  drawBars("dynRun",labels,weeks.map(w=>w.filled?w.runMin:null),{color:"#ea580c",target:RUN_WEEK_GOAL,fmt:f0});
   drawBars("dynTrain",labels,weeks.map(w=>w.filled?w.train:null),{color:"#db2777",max:7,fmt:f0});
   drawBars("dynCreat",labels,weeks.map(w=>w.filled?w.creatine:null),{color:"#0d9488",max:7,fmt:f0});
   drawBars("dynScore",labels,weeks.map(w=>w.score),{color:cv("green"),max:100,target:80,fmt:v=>Math.round(v)+"%"});
@@ -1251,7 +1290,7 @@ function renderDynamics(){
   const cur=curWeek,prev=prevWeek||{},goalW=Number(settings.goalWeight)||80;
   const rows=[["⚖️ Vazn","weight","kg",f1,-1,goalW+" kg"],["🔥 Kaloriya","kcal","",f0,0,cur.kcalPlan?f0(cur.kcalPlan):"—"],["🥩 Oqsil","protein","g",f0,1,"170 g"],
     ["😴 Uyqu","sleep","soat",f1,1,(settings.sleepGoal||7)+" soat"],["💧 Suv","water","L",f1,1,(settings.waterGoal||3)+" L"],["👣 Qadamlar","steps","",f0,1,f0(settings.stepsGoal||8000)],
-    ["🏋️ Mashg‘ulot","train","kun",f0,1,cur.planned?cur.planned+" kun":"—"],["⚗️ Kreatin","creatine","kun",f0,1,cur.days+" kun"],["⭐ Umumiy ball","score","%",f0,1,"80%+"],["📝 To‘ldirilgan","filled","kun",f0,1,cur.days+" kun"]];
+    ["🏋️ Mashg‘ulot","train","kun",f0,1,cur.planned?cur.planned+" kun":"—"],["⚗️ Kreatin","creatine","kun",f0,1,cur.days+" kun"],["🏃 Yugurish","runMin","daq",f0,1,RUN_WEEK_GOAL+" daq"],["🏃 Masofa","runKm","km",f1,1,"—"],["⭐ Umumiy ball","score","%",f0,1,"80%+"],["📝 To‘ldirilgan","filled","kun",f0,1,cur.days+" kun"]];
   const delta=(a,b,dir,fmt)=>{if(a==null||b==null)return "—";const d=a-b;if(Math.abs(d)<1e-9)return "=";const good=dir===0?null:(d*dir>0);
     return `<span class="${good==null?"":good?"dyn-up":"dyn-down"}">${d>0?"↑ +":"↓ −"}${fmt(Math.abs(d))}</span>`};
   document.getElementById("dynTable").innerHTML=`<tr><th>Ko‘rsatkich</th><th>Bu hafta (${cur.days} kun)</th><th>O‘tgan hafta</th><th>O‘zgarish</th><th>Maqsad</th></tr>`+
@@ -1358,10 +1397,11 @@ function missingToday(){
   const date=todayKey(),r=records[date]||{},p=dayPlan(date),out=[],n=k=>Number(r[k])||0;
   const gym=p.key==="leg"||p.key==="upper",wGoal=Number(settings.waterGoal)||3;
   if(!p.key&&!r.skip)out.push(["Kun turi tanlanmagan","missionType"]);
-  if(p.key&&p.key!=="rest"&&!r.skip&&!n("sport")&&!(r.missionDone||[]).length)out.push(["Mashg‘ulot belgilanmagan","missionList"]);
+  if(p.key&&p.key!=="rest"&&!r.skip&&!n("sport")&&!n("runMin")&&!(r.missionDone||[]).length)out.push(["Mashg‘ulot belgilanmagan","missionList"]);
   if(n("water")<wGoal)out.push([n("water")?`Suv ${n("water")} / ${wGoal} L`:"Suv","glasses"]);
   if(!n("sleep"))out.push(["Uyqu","sleep"]);
   if(!n("steps"))out.push(["Qadamlar","steps"]);
+  if(p.key==="run"&&!r.skip&&!n("runMin"))out.push(["Yugurish daqiqasi","runMin"]);
   if(!n("actualKcal"))out.push(["Yeyilgan kkal","actualKcal"]);
   if(!n("actualProtein"))out.push(["Ovqatdan oqsil","actualProtein"]);
   if(gym&&!r.skip&&!shakeGrams(r))out.push(["Protein kokteyl","shakeG"]);
@@ -1545,6 +1585,8 @@ function applyNovaUpdates(date,updates,{maxBackDays=7}={}){
       case "sleep_h":{const x=num(v,0,16);if(x!=null){r.sleep=r2(x);log.push(`uyqu ${r.sleep} soat`)}break}
       case "weight_kg":{const x=num(v,30,250);if(x!=null){r.weight=r2(x);log.push(`vazn ${r.weight} kg`)}break}
       case "steps":{const x=num(v,0,100000);if(x!=null){r.steps=String(Math.round(x));log.push(`${r.steps} qadam`)}break}
+      case "run_min":{const x=num(v,0,300);if(x!=null){r.runMin=String(Math.round(x));log.push(`yugurish ${r.runMin} daq`)}break}
+      case "run_km":{const x=num(v,0,60);if(x!=null){r.runKm=r2(x);log.push(`yugurish ${r.runKm} km`)}break}
       case "kcal_add":{const x=num(v,0,5000);if(x!=null){r.actualKcal=String(Math.round((Number(r.actualKcal)||0)+x));log.push(`+${Math.round(x)} kkal (jami ${r.actualKcal})`)}break}
       case "protein_add":{const x=num(v,0,300);if(x!=null){r.actualProtein=String(Math.round((Number(r.actualProtein)||0)+x));log.push(`+${Math.round(x)} g oqsil (jami ${proteinTotal(r)} g)`)}break}
       case "creatine":if(v==="true"||v==="false"){if(v==="false")setCreatine(r,0,0);else if(!creatineGrams(r))setCreatine(r,0,5);log.push(r.creatine?`kreatin ${creatineGrams(r)} g`:"kreatin ichilmadi")}break;
