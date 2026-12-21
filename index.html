@@ -62,6 +62,7 @@ background:rgba(52,230,154,.08);border-radius:14px}
 .btn{border:1px solid var(--line);background:#0c2034;color:white;padding:10px 13px;border-radius:10px;cursor:pointer}
 .btn:hover{border-color:var(--cyan)}.btn.primary{background:linear-gradient(135deg,#167db6,#19b8dd);border:0}.btn.danger{border-color:rgba(255,107,117,.5);color:#ffd7da;background:rgba(255,107,117,.08)}.btn:disabled{opacity:.5;cursor:not-allowed}
 .section{display:none}.section.active{display:block}
+table.dyn-table{width:100%;min-width:0;border-collapse:collapse;font-size:14px;margin-top:10px;background:transparent}.dyn-table th,.dyn-table td{padding:8px;text-align:right;border-bottom:1px solid rgba(127,127,127,.22);white-space:nowrap}.dyn-table th:first-child,.dyn-table td:first-child{text-align:left}.dyn-table th{font-size:12px;opacity:.75;font-weight:600}.dyn-up{color:var(--green);font-weight:700}.dyn-down{color:var(--orange);font-weight:700}
 .grid{display:grid;gap:14px}.kpis{grid-template-columns:repeat(6,minmax(120px,1fr))}
 .card{background:linear-gradient(145deg,rgba(16,37,58,.95),rgba(8,22,36,.96));border:1px solid var(--line);
 border-radius:16px;padding:16px;box-shadow:var(--shadow)}
@@ -280,7 +281,7 @@ th{background:var(--panel-solid)}
       <button data-page="measurements">◫ <span>Tana o‘lchovlari</span></button>
       <button data-page="habits">✓ <span>Odatlar</span></button>
       <button data-page="photos">▣ <span>Foto progress</span></button>
-      <button data-page="weekly">≡ <span>Haftalik hisobot</span></button>
+      <button data-page="weekly">↗ <span>Dinamika</span></button>
       <button data-page="statistics">▥ <span>Statistika</span></button>
       <button data-page="settings">⚙ <span>Sozlamalar</span></button>
     </nav>
@@ -484,7 +485,26 @@ th{background:var(--panel-solid)}
 
     <section id="photos" class="section"><div class="card"><h3>Foto progress</h3><p class="muted">Har 2 haftada old, yon va orqa surat kiriting.</p><div class="form-grid"><div class="field"><label>Sana</label><input id="photoDate" type="date"></div><div class="field"><label>Holat</label><select id="photoType"><option>Old</option><option>Yon</option><option>Orqa</option></select></div><div class="field wide"><label>Rasm</label><input id="photoFile" type="file" accept="image/*"></div></div><button class="btn primary" id="addPhoto" style="margin-top:12px">Foto saqlash</button></div><div class="photo-grid" id="photoGrid" style="margin-top:14px"></div></section>
 
-    <section id="weekly" class="section"><div class="card"><h3>Haftalik avtomatik hisobot</h3><div class="inline"><label>Hafta boshi: <input id="weekStart" type="date" class="btn"></label><button class="btn primary" id="makeWeekly">Hisobot yaratish</button></div><div id="weeklyReport" style="margin-top:14px"></div></div></section>
+    <section id="weekly" class="section">
+      <div class="card"><h3>Umumiy dinamika — hammasi bitta grafikda</h3>
+        <div class="inline"><label>Davr: <select id="dynRange" class="btn"><option value="4">4 hafta</option><option value="8">8 hafta</option><option value="12">12 hafta</option><option value="26">6 oy</option></select></label></div>
+        <p class="small-note">Har bir ko‘rsatkich maqsadga nisbatan foizda: 100% = maqsad bajarilgan. Vazn — boshlang‘ich vazndan maqsadgacha bosib o‘tilgan yo‘l.</p>
+        <canvas class="chart" id="dynAll" style="height:320px"></canvas>
+        <p class="small-note" id="dynNote"></p>
+        <div style="overflow-x:auto"><table class="dyn-table" id="dynTable"></table></div>
+      </div>
+      <div class="grid chart-grid" style="margin-top:14px">
+        <div class="card"><h3>Vazn (haftalik o‘rtacha)</h3><canvas class="chart" id="dynWeight"></canvas></div>
+        <div class="card"><h3>Kaloriya (kunlik o‘rtacha)</h3><canvas class="chart" id="dynKcal"></canvas></div>
+        <div class="card"><h3>Oqsil (kunlik o‘rtacha)</h3><canvas class="chart" id="dynProtein"></canvas></div>
+        <div class="card"><h3>Uyqu (o‘rtacha soat)</h3><canvas class="chart" id="dynSleep"></canvas></div>
+        <div class="card"><h3>Suv (o‘rtacha litr)</h3><canvas class="chart" id="dynWater"></canvas></div>
+        <div class="card"><h3>Qadamlar (o‘rtacha)</h3><canvas class="chart" id="dynSteps"></canvas></div>
+        <div class="card"><h3>Mashg‘ulot kunlari</h3><canvas class="chart" id="dynTrain"></canvas></div>
+        <div class="card"><h3>Kreatin me’yori bajarilgan kunlar</h3><canvas class="chart" id="dynCreat"></canvas></div>
+        <div class="card"><h3>Umumiy ball</h3><canvas class="chart" id="dynScore"></canvas></div>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>Bitta hafta bo‘yicha hisobot</h3><div class="inline"><label>Hafta boshi: <input id="weekStart" type="date" class="btn"></label><button class="btn primary" id="makeWeekly">Hisobot yaratish</button></div><div id="weeklyReport" style="margin-top:14px"></div></div></section>
 
     <section id="habits" class="section">
       <div class="grid chart-grid"><div class="card"><h3>Bugungi odatlar</h3><div class="grid habits" id="habitList"></div></div><div class="card"><h3>30 kunlik odatlar heatmap</h3><div id="habitHeatmaps"></div></div></div>
@@ -984,6 +1004,7 @@ function showPage(id){
   document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id===id));
   document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
   if(id==="statistics") setTimeout(drawStats,50);
+  if(id==="weekly") setTimeout(renderDynamics,50);
 }
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
 
@@ -1116,6 +1137,7 @@ function saveToday(){
 }
 function drawStats(){
   const rows=Object.values(records).sort((a,b)=>a.date.localeCompare(b.date)).filter(r=>r.sport||r.food||r.actualKcal||proteinTotal(r));
+  if(document.getElementById("weekly")?.classList.contains("active"))renderDynamics();
   drawTwoLines("disciplineChart",rows.map(r=>r.date.slice(5)),rows.map(r=>Number(r.sport)||0),rows.map(r=>Number(r.food)||0),cv("cyan"),cv("green"),"Sport","Ovqat");
   drawTwoLines("macroChart",rows.map(r=>r.date.slice(5)),rows.map(r=>Number(r.actualKcal)||0),rows.map(proteinTotal),cv("orange"),cv("purple"),"Kkal","Oqsil",2600,200);
 }
@@ -1141,6 +1163,107 @@ function renderGym(){const tb=document.querySelector("#gymTable tbody");if(!tb)r
 function renderMeasures(){const tb=document.querySelector("#measureTable tbody");if(!tb)return;tb.innerHTML="";const cell=v=>Number(v)>0?esc(v):"—";measureData.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(m=>{const tr=document.createElement("tr");tr.innerHTML=`<td>${esc(m.date)}</td><td>${cell(m.weight)}</td><td>${cell(m.neck)}</td><td>${cell(m.chest)}</td><td>${cell(m.arm)}</td><td>${cell(m.waist)}</td><td>${cell(m.hips)}</td><td>${cell(m.thigh)}</td><td>${cell(m.bodyFat)}</td><td><button class="btn danger">×</button></td>`;tr.querySelector("button").onclick=()=>{measureData.splice(measureData.indexOf(m),1);save();renderMeasures();renderNova()};tb.appendChild(tr)});renderScan();drawLineChart("measureChart",measureData.map(m=>m.date.slice(5)),measureData.map(m=>Number(m.waist)||0),{min:60,max:120,color:cv("orange")})}
 function renderHabitHeatmaps(){const box=document.getElementById("habitHeatmaps");if(!box)return;const start=addDays(new Date(),-29);box.innerHTML=habits.map((h,idx)=>{let cells="";for(let i=0;i<30;i++){const d=iso(addDays(start,i));cells+=`<div class="heat ${habitData[d]?.[idx]?"on":""}" title="${d}"></div>`}return `<div style="margin-bottom:10px"><small>${h}</small><div class="heatmap">${cells}</div></div>`}).join("")}
 function renderPhotos(){const box=document.getElementById("photoGrid");if(!box)return;box.innerHTML=photoData.length?photoData.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(p=>`<div class="card photo-card"><img src="${p.data}"><h3>${p.type}</h3><p>${p.date}</p><button class="btn danger" data-id="${p.id}">O‘chirish</button></div>`).join(""):"<p class='muted'>Foto kiritilmagan.</p>";box.querySelectorAll("button").forEach(b=>b.onclick=async()=>{photoData=photoData.filter(p=>String(p.id)!==b.dataset.id);await replaceIndexedPhotos(photoData);save();renderPhotos()})}
+/* ---------- Dinamika: haftama-hafta, hamma ko'rsatkich ---------- */
+const DYN_KEY="fj_dyn_weeks";
+function dynWeekStat(start,days){
+  const rs=days.map(d=>records[d]?{...records[d],date:d}:null).filter(Boolean);
+  const avgOf=f=>{const a=rs.map(f).filter(v=>v>0);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
+  const kd=rs.filter(r=>Number(r.actualKcal)>0),pk=kd.map(r=>dayPlan(r.date).kcal).filter(v=>v>0);
+  const typeOf=r=>DAY_TYPES[r.dayType]?r.dayType:dayPlan(r.date).key;
+  const planned=rs.filter(r=>{const k=typeOf(r);return k&&k!=="rest"});
+  const filled=rs.filter(r=>Number(r.sport)>0||Number(r.food)>0||Number(r.water)>0||Number(r.sleep)>0||Number(r.weight)>0||Number(r.actualKcal)>0||proteinTotal(r)>0);
+  return {start,label:start.slice(8,10)+"."+start.slice(5,7),days:days.length,filled:filled.length,
+    weight:avgOf(r=>Number(r.weight)),kcal:avgOf(r=>Number(r.actualKcal)),kcalPlan:pk.length?pk.reduce((a,b)=>a+b,0)/pk.length:null,
+    protein:avgOf(proteinTotal),sleep:avgOf(r=>Number(r.sleep)),water:avgOf(r=>Number(r.water)),steps:avgOf(r=>Number(r.steps)),
+    planned:planned.length,train:planned.filter(r=>!r.skip&&(Number(r.sport)>0||(r.missionDone||[]).length)).length,
+    creatine:rs.filter(r=>creatineGrams(r)>=creatineGoal(r.date)).length,
+    score:filled.length?Math.round(filled.map(scoreFor).reduce((a,b)=>a+b,0)/filled.length):null};
+}
+function dynWeeks(n){
+  const today=getStart(),mon=addDays(today,-((today.getDay()+6)%7)),out=[];
+  for(let i=n-1;i>=0;i--){const s=addDays(mon,-7*i),days=[];for(let j=0;j<7;j++){const d=addDays(s,j);if(d<=today)days.push(iso(d))}out.push(dynWeekStat(iso(s),days))}
+  return out;
+}
+function dynStartWeight(){const w=Object.values(records).filter(r=>Number(r.weight)>0).sort((a,b)=>a.date.localeCompare(b.date));return w.length?Number(w[0].weight):null}
+function dynPct(w,startW){
+  const g=Number(settings.goalWeight)||80,cap=v=>v==null||!isFinite(v)?null:Math.max(0,Math.min(120,Math.round(v)));
+  return {
+    weight:w.weight!=null&&startW>g?cap((startW-w.weight)/(startW-g)*100):null,
+    kcal:w.kcal!=null&&w.kcalPlan?cap(100-Math.abs(w.kcal-w.kcalPlan)/w.kcalPlan*100):null,
+    protein:w.protein!=null?cap(w.protein/170*100):null,
+    sleep:w.sleep!=null?cap(w.sleep/(Number(settings.sleepGoal)||7)*100):null,
+    water:w.water!=null?cap(w.water/(Number(settings.waterGoal)||3)*100):null,
+    steps:w.steps!=null?cap(w.steps/(Number(settings.stepsGoal)||8000)*100):null,
+    train:w.planned?cap(w.train/w.planned*100):null,
+    creatine:w.filled?cap(w.creatine/w.days*100):null,
+    score:w.score};
+}
+const DYN_SERIES=[["score","Umumiy ball","green",4],["weight","Vazn → maqsad","cyan",2.5],["kcal","Kaloriya rejaga mosligi","orange",2],["protein","Oqsil","purple",2],
+  ["sleep","Uyqu","#6366f1",2],["water","Suv","#0ea5e9",2],["steps","Qadamlar","#ca8a04",2],["train","Mashg‘ulot","#db2777",2],["creatine","Kreatin","#0d9488",2]];
+function dynColor(c){return c.startsWith("#")?c:cv(c)}
+function drawMultiLines(id,labels,series){
+  const s=canvasSetup(id);if(!s)return;let {x,w,h}=s;x.clearRect(0,0,w,h);axes(x,w,h,0,120);
+  const left=45,right=w-18,top=25,bottom=h-30,step=labels.length>1?(right-left)/(labels.length-1):0,Y=v=>bottom-v/120*(bottom-top);
+  x.strokeStyle=cv("axis");x.globalAlpha=.5;x.setLineDash([4,4]);x.beginPath();x.moveTo(left,Y(100));x.lineTo(right,Y(100));x.stroke();x.setLineDash([]);x.globalAlpha=1;
+  x.fillStyle=cv("axis");x.font="10px Segoe UI";x.fillText("maqsad 100%",right-70,Y(100)-4);
+  series.forEach(({vals,color,width})=>{x.globalAlpha=width>3?1:.8;x.strokeStyle=color;x.fillStyle=color;x.lineWidth=width;x.beginPath();let pen=false;
+    vals.forEach((v,i)=>{if(v==null){pen=false;return}const px=left+i*step,py=Y(v);pen?x.lineTo(px,py):x.moveTo(px,py);pen=true});x.stroke();
+    vals.forEach((v,i)=>{if(v==null)return;x.beginPath();x.arc(left+i*step,Y(v),width>3?4:2.5,0,Math.PI*2);x.fill()});x.globalAlpha=1});
+  x.fillStyle=cv("axis");x.font="10px Segoe UI";labels.forEach((l,i)=>{if(i%Math.ceil(labels.length/8)===0)x.fillText(l,left+i*step-12,h-8)});
+}
+function drawBars(id,labels,vals,opt){
+  const s=canvasSetup(id);if(!s)return;let {x,w,h}=s;x.clearRect(0,0,w,h);
+  const real=vals.filter(v=>v!=null),max=opt.max||Math.max(...real,opt.target||0,1)*1.18;axes(x,w,h,0,max);
+  if(!real.length){x.fillStyle=cv("axis");x.fillText("Ma’lumot kiriting",w/2-45,h/2);return}
+  const left=45,right=w-14,top=25,bottom=h-30,slot=(right-left)/vals.length,bw=Math.min(30,slot*.62),Y=v=>bottom-v/max*(bottom-top);
+  vals.forEach((v,i)=>{if(v==null)return;const cx=left+slot*(i+.5);x.globalAlpha=i===vals.length-1?1:.6;x.fillStyle=opt.color;x.fillRect(cx-bw/2,Y(v),bw,bottom-Y(v));x.globalAlpha=1;
+    if(slot>26){x.fillStyle=cv("axis");x.font="10px Segoe UI";const t=opt.fmt(v);x.fillText(t,cx-x.measureText(t).width/2,Y(v)-4)}});
+  if(opt.target){x.strokeStyle=cv("orange");x.lineWidth=1.5;x.setLineDash([6,4]);x.beginPath();x.moveTo(left,Y(opt.target));x.lineTo(right,Y(opt.target));x.stroke();x.setLineDash([]);
+    x.fillStyle=cv("orange");x.font="11px Segoe UI";x.fillText("maqsad "+opt.fmt(opt.target),right-80,Y(opt.target)-5)}
+  x.fillStyle=cv("axis");x.font="10px Segoe UI";vals.forEach((v,i)=>{if(i%Math.ceil(vals.length/8)===0)x.fillText(labels[i],left+slot*(i+.5)-12,h-8)});
+}
+function renderDynamics(){
+  const sel=document.getElementById("dynRange");if(!sel)return;
+  if(!sel.dataset.ready){sel.value=localStorage.getItem(DYN_KEY)||"8";sel.onchange=()=>{localStorage.setItem(DYN_KEY,sel.value);renderDynamics()};sel.dataset.ready="1"}
+  const allWeeks=dynWeeks((Number(sel.value)||8)+1),curWeek=allWeeks.at(-1),prevWeek=allWeeks.at(-2);
+  /* Joriy hafta 3 kundan kam bo'lsa grafikni noto'g'ri pastga tortadi — grafiklarda faqat to'liq haftalar */
+  const weeks=curWeek.days>=3?allWeeks.slice(1):allWeeks.slice(0,-1),labels=weeks.map(w=>w.label),startW=dynStartWeight(),pcts=weeks.map(w=>dynPct(w,startW));
+  const all=document.getElementById("dynAll");
+  let leg=document.getElementById("dynLegend");if(!leg&&all){leg=document.createElement("div");leg.id="dynLegend";leg.className="small-note";leg.style.cssText="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px";all.after(leg)}
+  const hidden=new Set(safeParseJSON(localStorage.getItem("fj_dyn_hide"),[])||[]);
+  const series=DYN_SERIES.map(([k,name,c,width])=>({k,name,color:dynColor(c),width,vals:pcts.map(p=>p[k])}));
+  drawMultiLines("dynAll",labels,series.filter(s=>!hidden.has(s.k)));
+  if(leg){leg.innerHTML=series.map(s=>{const last=s.vals.filter(v=>v!=null).at(-1),off=hidden.has(s.k);return `<button type="button" data-k="${s.k}" aria-pressed="${!off}" style="all:unset;cursor:pointer;opacity:${off?.4:1};${off?"text-decoration:line-through;":""}"><i style="display:inline-block;width:12px;height:${s.width>3?5:3}px;border-radius:2px;background:${s.color};vertical-align:middle;margin-right:5px"></i>${s.name}${last!=null?` <b>${last}%</b>`:""}</button>`}).join("")+`<span style="opacity:.7">— nomini bosib yashiring/ko‘rsating</span>`;
+    leg.onclick=e=>{const b=e.target.closest("button[data-k]");if(!b)return;hidden.has(b.dataset.k)?hidden.delete(b.dataset.k):hidden.add(b.dataset.k);localStorage.setItem("fj_dyn_hide",JSON.stringify([...hidden]));renderDynamics()}}
+  const f1=v=>v==null?"—":(Math.round(v*10)/10).toString(),f0=v=>v==null?"—":Math.round(v).toLocaleString("ru-RU");
+  const wv=weeks.map((w,i)=>({l:labels[i],v:w.weight})).filter(p=>p.v!=null),wr=wv.map(p=>p.v);
+  drawLineChart("dynWeight",wv.map(p=>p.l),wr,{min:Math.floor(Math.min(...wr,Number(settings.goalWeight)||80)-1),max:Math.ceil(Math.max(...wr,0)+1),color:cv("cyan")});
+  const planK=weeks.map(w=>w.kcalPlan).filter(v=>v),kT=planK.length?planK.reduce((a,b)=>a+b,0)/planK.length:null;
+  drawBars("dynKcal",labels,weeks.map(w=>w.kcal),{color:cv("orange"),target:kT,fmt:f0});
+  drawBars("dynProtein",labels,weeks.map(w=>w.protein),{color:cv("purple"),target:170,fmt:f0});
+  drawBars("dynSleep",labels,weeks.map(w=>w.sleep),{color:"#6366f1",target:Number(settings.sleepGoal)||7,fmt:f1});
+  drawBars("dynWater",labels,weeks.map(w=>w.water),{color:"#0ea5e9",target:Number(settings.waterGoal)||3,fmt:f1});
+  drawBars("dynSteps",labels,weeks.map(w=>w.steps),{color:"#ca8a04",target:Number(settings.stepsGoal)||8000,fmt:v=>(Math.round(v/100)/10)+"k"});
+  drawBars("dynTrain",labels,weeks.map(w=>w.filled?w.train:null),{color:"#db2777",max:7,fmt:f0});
+  drawBars("dynCreat",labels,weeks.map(w=>w.filled?w.creatine:null),{color:"#0d9488",max:7,fmt:f0});
+  drawBars("dynScore",labels,weeks.map(w=>w.score),{color:cv("green"),max:100,target:80,fmt:v=>Math.round(v)+"%"});
+  /* Jadval: bu hafta va o'tgan hafta */
+  const cur=curWeek,prev=prevWeek||{},goalW=Number(settings.goalWeight)||80;
+  const rows=[["⚖️ Vazn","weight","kg",f1,-1,goalW+" kg"],["🔥 Kaloriya","kcal","",f0,0,cur.kcalPlan?f0(cur.kcalPlan):"—"],["🥩 Oqsil","protein","g",f0,1,"170 g"],
+    ["😴 Uyqu","sleep","soat",f1,1,(settings.sleepGoal||7)+" soat"],["💧 Suv","water","L",f1,1,(settings.waterGoal||3)+" L"],["👣 Qadamlar","steps","",f0,1,f0(settings.stepsGoal||8000)],
+    ["🏋️ Mashg‘ulot","train","kun",f0,1,cur.planned?cur.planned+" kun":"—"],["⚗️ Kreatin","creatine","kun",f0,1,cur.days+" kun"],["⭐ Umumiy ball","score","%",f0,1,"80%+"],["📝 To‘ldirilgan","filled","kun",f0,1,cur.days+" kun"]];
+  const delta=(a,b,dir,fmt)=>{if(a==null||b==null)return "—";const d=a-b;if(Math.abs(d)<1e-9)return "=";const good=dir===0?null:(d*dir>0);
+    return `<span class="${good==null?"":good?"dyn-up":"dyn-down"}">${d>0?"↑ +":"↓ −"}${fmt(Math.abs(d))}</span>`};
+  document.getElementById("dynTable").innerHTML=`<tr><th>Ko‘rsatkich</th><th>Bu hafta (${cur.days} kun)</th><th>O‘tgan hafta</th><th>O‘zgarish</th><th>Maqsad</th></tr>`+
+    rows.map(([n,k,u,fmt,dir,goal])=>{const a=cur[k],b=prev[k];return `<tr><td>${n}</td><td><b>${fmt(a)}</b>${a!=null&&u?" "+u:""}</td><td>${fmt(b)}${b!=null&&u?" "+u:""}</td><td>${k==="kcal"&&a!=null&&cur.kcalPlan?`<span class="${Math.abs(a-cur.kcalPlan)<=cur.kcalPlan*.1?"dyn-up":"dyn-down"}">${a>cur.kcalPlan?"+":"−"}${f0(Math.abs(a-cur.kcalPlan))} rejadan</span>`:delta(a,b,dir,fmt)}</td><td>${goal}</td></tr>`}).join("");
+  /* Xulosa */
+  const firstW=wv[0],lastW=wv.at(-1),notes=[];
+  if(firstW&&lastW&&wv.length>1){const d=lastW.v-firstW.v;notes.push(`${weeks.length} haftada vazn: ${f1(firstW.v)} → ${f1(lastW.v)} kg (${d>0?"+":"−"}${f1(Math.abs(d))} kg).`)}
+  if(lastW)notes.push(`Maqsadgacha: ${f1(Math.max(0,lastW.v-goalW))} kg.`);
+  const sc=weeks.map(w=>w.score).filter(v=>v!=null);if(sc.length>1)notes.push(`Umumiy ball: ${sc[0]}% → ${sc.at(-1)}%.`);
+  if(curWeek.days<3)notes.push(`Joriy hafta (${curWeek.days} kun) grafiklarga 3-kundan keyin qo‘shiladi; jadvalda bor.`);
+  document.getElementById("dynNote").textContent=notes.length?notes.join(" "):"Ma’lumot kiritib boring — dinamika shu yerda chiqadi.";
+}
 function makeWeekly(){const start=new Date(document.getElementById("weekStart").value+"T12:00:00"),rows=[];for(let i=0;i<7;i++){const k=iso(addDays(start,i));if(records[k])rows.push(records[k])}if(!rows.length){document.getElementById("weeklyReport").innerHTML="<p class='muted'>Bu haftada ma’lumot yo‘q.</p>";return}const scores=rows.map(scoreFor),mean=k=>{const a=rows.filter(r=>Number(r[k])>0);return a.length?a.reduce((s,r)=>s+Number(r[k]),0)/a.length:0},best=rows[scores.indexOf(Math.max(...scores))],weak=[["Sport",mean("sport")],["Ovqat",mean("food")],["Uyqu",mean("sleep")/settings.sleepGoal*100],["Suv",mean("water")/settings.waterGoal*100]].sort((a,b)=>a[1]-b[1])[0],total=Math.round(scores.reduce((a,b)=>a+b,0)/scores.length);document.getElementById("weeklyReport").innerHTML=`<div class="summary-box"><h3>Haftalik baho: ${total}% — ${labelFor(total)}</h3><p>Sport: ${Math.round(mean("sport"))}%</p><p>Ovqatlanish: ${Math.round(mean("food"))}%</p><p>O‘rtacha uyqu: ${mean("sleep").toFixed(1)} soat</p><p>O‘rtacha suv: ${mean("water").toFixed(1)} L</p><p>Eng yaxshi kun: ${best.date} (${scoreFor(best)}%)</p><p>Eng zaif ko‘rsatkich: ${weak[0]}</p>${(()=>{const sk=rows.filter(r=>r.skip).length,notes=rows.filter(r=>(r.extraNote||"").trim());return `<p>O‘tkazib yuborilgan mashq kunlari: ${sk}</p>`+(notes.length?`<p><b>Izohlar:</b></p>`+notes.map(r=>`<p>${esc(r.date.slice(5))}: ${esc(r.extraNote)}</p>`).join(""):"")})()}</div>`}
 
 /* ================= FIT JARVIS v6 — NOVA modullari ================= */
@@ -1534,6 +1657,8 @@ async function bootstrap(){
   document.getElementById("importJson").onchange=e=>e.target.files[0]&&importJson(e.target.files[0]);
   document.getElementById("saveSettings").onclick=saveSettings;
   window.onresize=()=>{renderDashboard();drawStats()};
+  /* Botdagi tugma ?p=weekly bilan ochadi */
+  {const p=new URLSearchParams(location.search).get("p");if(p&&document.getElementById(p)?.classList.contains("section"))showPage(p)}
 
   document.getElementById("addGym").onclick=()=>{gymData.push({date:document.getElementById("gymDate").value,exercise:document.getElementById("gymExercise").value||"Mashq",weight:Number(document.getElementById("gymWeight").value)||0,sets:Number(document.getElementById("gymSets").value)||0,reps:Number(document.getElementById("gymReps").value)||0,rpe:Number(document.getElementById("gymRpe").value)||0,note:document.getElementById("gymNote").value});save();renderGym()};
   document.getElementById("addMeasure").onclick=()=>{const g=id=>Number(document.getElementById(id).value)||0;const m={date:document.getElementById("measureDate").value,weight:g("mWeight"),neck:g("neck"),waist:g("waist"),hips:g("hips"),chest:g("chest"),arm:g("arm"),thigh:g("thigh"),bodyFat:g("bodyFat")};
