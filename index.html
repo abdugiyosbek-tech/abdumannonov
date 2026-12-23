@@ -970,9 +970,37 @@ function save(options={}){
 }
 function clamp(n,a=0,b=100){n=Number(n)||0;return Math.min(b,Math.max(a,n))}
 const LEGACY_BEFORE="2026-12-14";
+/* Upper v2: 2027-01-01 dan boshlab A/B navbatma-navbat. Undan oldingi kunlar eski ro'yxatda qoladi (missionDone indekslari buzilmaydi). */
+const UPPER_V2_FROM="2027-01-01";
+const UPPER_PROG="Progressiya: hamma setlarda diapazon yuqorisiga yetsangiz, keyingi safar +2.5 kg (gantel +1–2 kg). Oxirgi setda 1–2 ta takror zaxirada qolsin. Setlar orasida: asosiy mashqlarda 2–3 daq, qolganlarida 60–90 sek.";
+const UPPER_A={...DAY_TYPES.upper,type:"Gym upper A",plan:"Upper A — kuch: ko‘krak va orqa (gorizontal). "+UPPER_PROG,items:[
+  "Qizish — 5 daq kardio + yelka aylantirish, band pull-apart 2×15",
+  "Incline Dumbbell Press — 4×6–10",
+  "One-arm Dumbbell Row yoki Chest-supported Row — 4×8–10",
+  "Bench Press (shtanga yoki Smith) — 3×6–8",
+  "Lat Pulldown (keng ushlash) — 3×10–12",
+  "Cable Lateral Raise — 3×12–15",
+  "Face Pull — 3×15",
+  "Superset: EZ Curl 3×10–12 + Overhead Triceps Extension 3×10–12",
+  "Push-up — 2× maksimal (texnika buzilmaguncha)"]};
+const UPPER_B={...DAY_TYPES.upper,type:"Gym upper B",plan:"Upper B — hajm: yelka va orqa (vertikal). "+UPPER_PROG,items:[
+  "Qizish — 5 daq kardio + yelka aylantirish, band pull-apart 2×15",
+  "Pull-up yoki Assisted Pull-up — 4×6–10",
+  "Seated Dumbbell Shoulder Press — 4×8–10",
+  "Seated Cable Row (neytral ushlash) — 3×10–12",
+  "Machine Chest Press yoki Dips — 3×10–12",
+  "Dumbbell Lateral Raise — 4×12–20 (oxirgi set drop-set)",
+  "Rear Delt Fly — 3×15",
+  "Superset: Hammer Curl 3×10–12 + Triceps Pushdown 3×12–15",
+  "Hanging Knee Raise — 3×12–15"]};
+function upperVariant(dateStr){
+  const n=Object.keys(records).filter(d=>d>=UPPER_V2_FROM&&d<dateStr&&records[d]?.dayType==="upper"&&!records[d].skip).length;
+  return n%2===0?UPPER_A:UPPER_B;
+}
+function planFor(k,dateStr){return k==="upper"&&dateStr>=UPPER_V2_FROM?upperVariant(dateStr):DAY_TYPES[k]}
 function dayPlan(dateStr){
   const k=records[dateStr]?.dayType;
-  if(k&&DAY_TYPES[k])return DAY_TYPES[k];
+  if(k&&DAY_TYPES[k])return planFor(k,dateStr);
   if(dateStr<LEGACY_BEFORE)return DAY_TYPES[LEGACY_WEEK[new Date(dateStr+"T12:00:00").getDay()]];
   return UNSET_PLAN;
 }
@@ -1117,7 +1145,8 @@ function renderNutrition(){
 function renderTraining(){
   const t=todayKey(),cur=records[t]?.dayType||"";
   document.getElementById("scheduleCards").innerHTML=`<div class="card" style="grid-column:1/-1"><h3>Bugun nima qilasiz?</h3><p class="muted">Kunlar qat’iy emas: qaysi mashg‘ulotga ulgursangiz, shuni tanlang. Missiya, kaloriya va makrolar shunga moslashadi.</p>${dayTypePicker(t)}</div>`+
-    DAY_TYPE_ORDER.map(k=>{const p=DAY_TYPES[k];return `<div class="card day${cur===k?" picked":""}"><b>${p.icon} ${p.type}${cur===k?" · bugun":""}</b><p>${p.plan} · ${p.kcal} kkal</p>${p.items.map(x=>`<div class="plan-chip">${esc(x)}</div>`).join("")}</div>`}).join("");
+    DAY_TYPE_ORDER.map(k=>{const p=planFor(k,t);return `<div class="card day${cur===k?" picked":""}"><b>${p.icon} ${p.type}${cur===k?" · bugun":""}</b><p>${esc(p.plan)} · ${p.kcal} kkal</p>${p.items.map(x=>`<div class="plan-chip">${esc(x)}</div>`).join("")}</div>`}).join("")+
+    (t<UPPER_V2_FROM?[UPPER_A,UPPER_B].map(p=>`<div class="card day"><b>🆕 ${p.icon} ${p.type} · 1-yanvardan</b><p>${esc(p.plan)} · ${p.kcal} kkal</p>${p.items.map(x=>`<div class="plan-chip">${esc(x)}</div>`).join("")}</div>`).join(""):"");
   bindTypePickers(document.getElementById("scheduleCards"));
 }
 function renderHabits(){
